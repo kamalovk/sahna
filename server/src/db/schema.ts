@@ -93,6 +93,18 @@ CREATE TABLE IF NOT EXISTS refunds (
   payment_method TEXT NOT NULL,
   created_at INTEGER NOT NULL
 );
+-- Предложения выкупа. ended — окно закрыто (истекло или снято), билет идёт дальше.
+CREATE TABLE IF NOT EXISTS offers (
+  ticket_id INTEGER NOT NULL REFERENCES tickets(id),
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  expires_at INTEGER NOT NULL,
+  ended INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (ticket_id, user_id)
+);
+-- Выставленные билеты, открытые всем.
+CREATE TABLE IF NOT EXISTS released (
+  ticket_id INTEGER PRIMARY KEY REFERENCES tickets(id)
+);
 CREATE TABLE IF NOT EXISTS waitlist (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   event_id INTEGER NOT NULL REFERENCES events(id),

@@ -95,7 +95,7 @@ export function createApp({
     res.json(await tickets.listTickets(store, await requireUser(req), now()))
   })
   api.get('/me/events', async (req, res) => {
-    res.json(await events.listOwnEvents(store, await requireUser(req)))
+    res.json(await events.listOwnEvents(store, await requireUser(req), now()))
   })
 
   api.get('/events', async (req, res) => {
@@ -105,7 +105,7 @@ export function createApp({
     res.json(await events.listEvents(store, { query: q, category, date }, now()))
   })
   api.get('/events/:id', async (req, res) => {
-    res.json(await events.getEvent(store, v.id(req.params.id), await optionalUser(req)))
+    res.json(await events.getEvent(store, v.id(req.params.id), await optionalUser(req), now()))
   })
   api.post('/events', async (req, res) => {
     res.status(201).json(await events.createEvent(store, await requireUser(req), req.body, now()))
@@ -137,7 +137,7 @@ export function createApp({
   })
   api.delete('/events/:id/waitlist/:ticketTypeId', async (req, res) => {
     const user = await requireUser(req)
-    await tickets.leaveWaitlist(store, user, v.id(req.params.id), v.id(req.params.ticketTypeId))
+    await tickets.leaveWaitlist(store, user, v.id(req.params.id), v.id(req.params.ticketTypeId), now())
     res.status(204).end()
   })
   api.post('/events/:id/checkin', async (req, res) => {

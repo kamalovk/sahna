@@ -140,10 +140,10 @@ function createRepo(db: DatabaseSync) {
       return get<{ n: number }>(`SELECT COUNT(*) AS n FROM tickets t JOIN ticket_types tt ON tt.id = t.ticket_type_id
         WHERE t.owner_id = ? AND tt.event_id = ? AND t.status NOT IN ('returned', 'transferred')`, userId, eventId)!.n
     },
-    /** Выставленные на возврат чужие билеты, самые ранние первыми. */
-    async listForResale(ticketTypeId: number, exceptUserId: number) {
+    /** Выставленные на возврат билеты, самые ранние первыми. */
+    async listForResale(ticketTypeId: number) {
       return all<Ticket>(`${TICKET_SELECT} WHERE t.ticket_type_id = ? AND t.status = 'listed_for_return'
-        AND t.owner_id <> ? ORDER BY t.listed_at, t.id`, ticketTypeId, exceptUserId).map(bool)
+        ORDER BY t.listed_at, t.id`, ticketTypeId).map(bool)
     },
     async createOrder(order: {
       userId: number
@@ -211,6 +211,50 @@ function createRepo(db: DatabaseSync) {
     },
 
     // Лист ожидания
+    /** Предложения по билетам типа, которые всё ещё выставлены на возврат. */
+    async listOffers(ticketTypeId: number) {
+      // Открытые всем не нужны: по ним окон больше не будет.
+      return all<{ ticketId: number; userId: number; expiresAt: number; ended: number }>(
+        `SELECT o.ticket_id AS "ticketId", o.user_id AS "userId", o.expires_at AS "expiresAt", o.ended
+        FROM offers o JOIN tickets t ON t.id = o.ticket_id
+        WHERE t.ticket_type_id = ? AND t.status = 'listed_for_return'
+        AND NOT EXISTS (SELECT 1 FROM released r WHERE r.ticket_id = t.id)`, ticketTypeId)
+    },
+    async addOffer(ticketId: number, userId: number, expiresAt: number, ended: boolean) {
+      run('INSERT INTO offers (ticket_id, user_id, expires_at, ended) VALUES (?, ?, ?, ?)',
+        ticketId, userId, expiresAt, Number(ended))
+    },
+    async endOffer(ticketId: number, userId: number, expiresAt: number) {
+      run('UPDATE offers SET expires_at = ?, ended = 1 WHERE ticket_id = ? AND user_id = ?', expiresAt, ticketId, userId)
+    },
+    async releaseResale(ticketId: number) {
+      run('INSERT INTO released (ticket_id) VALUES (?) ON CONFLICT (ticket_id) DO NOTHING', ticketId)
+    },
+    /** Открытые всем выставленные билеты типа. */
+    async listReleased(ticketTypeId: number) {
+      return all<{ id: number }>(`SELECT t.id FROM released r JOIN tickets t ON t.id = r.ticket_id
+        WHERE t.ticket_type_id = ? AND t.status = 'listed_for_return' ORDER BY t.listed_at, t.id`, ticketTypeId)
+        .map((row) => row.id)
+    },
+    /** Меняет местами состояние предложений двух выставленных билетов. */
+    async swapSlots(a: number, b: number) {
+      if (a === b) return
+      const read = (id: number) => ({
+        offers: all<{ userId: number; expiresAt: number; ended: number }>(
+          'SELECT user_id AS "userId", expires_at AS "expiresAt", ended FROM offers WHERE ticket_id = ?', id),
+        open: get('SELECT 1 AS x FROM released WHERE ticket_id = ?', id) !== undefined,
+      })
+      const states = [[b, read(a)], [a, read(b)]] as const
+      run('DELETE FROM offers WHERE ticket_id IN (?, ?)', a, b)
+      run('DELETE FROM released WHERE ticket_id IN (?, ?)', a, b)
+      for (const [ticketId, state] of states) {
+        for (const o of state.offers) {
+          run('INSERT INTO offers (ticket_id, user_id, expires_at, ended) VALUES (?, ?, ?, ?)',
+            ticketId, o.userId, o.expiresAt, o.ended)
+        }
+        if (state.open) run('INSERT INTO released (ticket_id) VALUES (?)', ticketId)
+      }
+    },
     async joinWaitlist(eventId: number, ticketTypeId: number, userId: number, now: number) {
       run(`INSERT INTO waitlist (event_id, ticket_type_id, user_id, created_at) VALUES (?, ?, ?, ?)
         ON CONFLICT (ticket_type_id, user_id) DO NOTHING`, eventId, ticketTypeId, userId, now)

@@ -9,6 +9,9 @@ import { seed, DEMO_ORGANIZER_PHONE } from '../src/seed.ts'
 import { base32Encode, totp } from '../src/totp.ts'
 
 const START = Date.parse('2026-12-07T12:00:00+05:00')
+/** За 2 часа до начала тестового события (двери не заданы). */
+const ENTRY_OPEN = Date.parse('2026-12-20T19:00:00+05:00')
+const MINUTE = 60_000
 let now = START
 let store: Store
 let base = ''
@@ -468,9 +471,9 @@ describe('вход на событие', () => {
   })
 
   test('только организатор, один раз', async () => {
-    // Токены выданы на 30 дней, поэтому часы не двигаем.
     const ev = await newEvent()
     const token = await login()
+    now = ENTRY_OPEN
     const ticketId = (await buy(token, ev)).body.tickets[0].id
     const { secret } = (await call('GET', `/tickets/${ticketId}/secret`, token)).body
     const check = (who: string, c: string) => call('POST', `/events/${ev.id}/checkin`, who, { ticketId, code: c })
@@ -481,6 +484,105 @@ describe('вход на событие', () => {
     const results = await Promise.all([check(ev.organizer, totp(secret, now)), check(ev.organizer, totp(secret, now))])
     assert.deepEqual(results.map((r) => r.status).sort(), [200, 409])
     assert.equal(code(await call('POST', `/tickets/${ticketId}/return`, token)), 'ticket_not_active')
+  })
+})
+
+describe('30 минут на выкуп', () => {
+  const join = (token: string, ev: Ev) => call('POST', `/events/${ev.id}/waitlist`, token, { ticketTypeId: ev.typeId })
+  const giveBack = (token: string, ticketId: number) => call('POST', `/tickets/${ticketId}/return`, token)
+  const view = async (ev: Ev, token?: string) => (await call('GET', `/events/${ev.id}`, token)).body.ticketTypes[0]
+
+  /** Распроданное событие, два ждущих и посторонний; продавец ещё ничего не выставил. */
+  async function setup() {
+    const ev = await newEvent()
+    const [seller] = await sellOut(ev)
+    const first = await login()
+    const second = await login()
+    await join(first, ev)
+    await join(second, ev)
+    return { ev, seller: seller!, first, second, outsider: await login() }
+  }
+
+  test('первому 30 минут, затем следующему, затем всем', async () => {
+    const { ev, seller, first, second, outsider } = await setup()
+    await giveBack(seller.token, seller.tickets[0]!.id)
+    assert.equal((await view(ev, first)).offerExpiresAt, new Date(START + 30 * MINUTE).toISOString())
+    assert.equal((await view(ev, second)).available, 0)
+
+    now = START + 30 * MINUTE - 1
+    assert.equal(code(await buy(second, ev)), 'not_enough_tickets')
+    now = START + 30 * MINUTE
+    assert.equal(code(await buy(first, ev)), 'not_enough_tickets')
+    assert.equal((await view(ev, second)).offerExpiresAt, new Date(START + 60 * MINUTE).toISOString())
+    assert.equal(code(await buy(outsider, ev)), 'not_enough_tickets')
+
+    now = START + 60 * MINUTE
+    assert.deepEqual([(await view(ev)).available, (await view(ev)).soldOut], [1, false])
+    assert.equal((await buy(outsider, ev)).status, 201)
+  })
+
+  test('окна идут по времени, даже если никто не обращался', async () => {
+    const { ev, seller, outsider } = await setup()
+    await giveBack(seller.token, seller.tickets[0]!.id)
+    now = START + 5 * 60 * MINUTE
+    assert.equal((await buy(outsider, ev)).status, 201)
+  })
+
+  test('не купивший не блокирует возврат; пропустивший может купить, когда открыто всем', async () => {
+    const { ev, seller, first } = await setup()
+    const id = seller.tickets[0]!.id
+    await giveBack(seller.token, id)
+    now = START + 60 * MINUTE
+    assert.equal((await buy(first, ev)).status, 201)
+    assert.equal((await call('GET', `/tickets/${id}`, seller.token)).body.refund.amount, 1000)
+  })
+
+  test('вышедший из очереди передаёт окно следующему сразу, повторный вход окно не возвращает', async () => {
+    const { ev, seller, first, second } = await setup()
+    await giveBack(seller.token, seller.tickets[0]!.id)
+    now = START + 10 * MINUTE
+    await call('DELETE', `/events/${ev.id}/waitlist/${ev.typeId}`, first)
+    assert.equal((await view(ev, second)).offerExpiresAt, new Date(START + 40 * MINUTE).toISOString())
+    assert.equal((await join(first, ev)).status, 200)
+    now = START + 40 * MINUTE
+    // Оба пропустили этот билет — он открыт всем.
+    assert.equal((await view(ev)).available, 1)
+  })
+
+  test('два билета — двум первым, каждый проходит очередь', async () => {
+    const { ev, seller, first, second, outsider } = await setup()
+    await giveBack(seller.token, seller.tickets[0]!.id)
+    await giveBack(seller.token, seller.tickets[1]!.id)
+    for (const token of [first, second]) assert.equal((await view(ev, token)).available, 1)
+    assert.equal((await view(ev, outsider)).available, 0)
+    now = START + 30 * MINUTE
+    for (const token of [first, second]) assert.equal((await view(ev, token)).available, 1)
+    assert.equal((await view(ev, outsider)).available, 0)
+    now = START + 60 * MINUTE
+    assert.equal((await view(ev, outsider)).available, 2)
+  })
+})
+
+describe('окно прохода', () => {
+  async function attempt(over: object, at: string) {
+    now = START
+    const ev = await newEvent(over)
+    const token = await login()
+    const ticketId = (await buy(token, ev)).body.tickets[0].id
+    const { secret } = (await call('GET', `/tickets/${ticketId}/secret`, token)).body
+    now = Date.parse(at)
+    return call('POST', `/events/${ev.id}/checkin`, ev.organizer, { ticketId, code: totp(secret, now) })
+  }
+
+  test('за 2 часа до открытия дверей', async () => {
+    const doors = { doorsAt: '2026-12-20T20:00:00+05:00' }
+    assert.equal(code(await attempt(doors, '2026-12-20T17:59:59+05:00')), 'entry_not_open')
+    assert.equal((await attempt(doors, '2026-12-20T18:00:00+05:00')).status, 200)
+  })
+
+  test('без дверей — за 2 часа до начала', async () => {
+    assert.equal(code(await attempt({}, '2026-12-20T18:59:59+05:00')), 'entry_not_open')
+    assert.equal((await attempt({}, '2026-12-20T19:00:00+05:00')).status, 200)
   })
 })
 
@@ -501,6 +603,7 @@ describe('дополнительные границы', () => {
     const ev = await newEvent()
     const token = await login()
     const tickets = (await buy(token, ev, 3)).body.tickets as { id: number }[]
+    now = ENTRY_OPEN
     const check = async (id: number, shift: number) =>
       call('POST', `/events/${ev.id}/checkin`, ev.organizer, { ticketId: id, code: totp(await secretOf(token, id), now + shift) })
     assert.equal(code(await check(tickets[0]!.id, -30_000)), 'wrong_code')
@@ -547,6 +650,7 @@ describe('дополнительные границы', () => {
     const [seller] = await sellOut(ev)
     const id = seller!.tickets[0]!.id
     await giveBack(seller!.token, id)
+    now = ENTRY_OPEN
     const c = totp(await secretOf(seller!.token, id), now)
     assert.equal((await call('POST', `/events/${ev.id}/checkin`, ev.organizer, { ticketId: id, code: c })).status, 200)
     assert.equal(code(await buy(await login(), ev)), 'not_enough_tickets')
@@ -575,5 +679,191 @@ describe('дополнительные границы', () => {
       const r = await call('POST', `/events/${ev.id}/orders`, token, { ticketTypeId, quantity: 1, paymentMethod: 'card' })
       assert.equal(r.status, 400, JSON.stringify(ticketTypeId))
     }
+  })
+})
+
+describe('выкуп и проход: деньги, очерёдность, время', () => {
+  const join = (token: string, ev: Ev) => call('POST', `/events/${ev.id}/waitlist`, token, { ticketTypeId: ev.typeId })
+  const leave = (token: string, ev: Ev) => call('DELETE', `/events/${ev.id}/waitlist/${ev.typeId}`, token)
+  const giveBack = (token: string, ticketId: number) => call('POST', `/tickets/${ticketId}/return`, token)
+  const view = async (ev: Ev, token?: string) => (await call('GET', `/events/${ev.id}`, token)).body.ticketTypes[0]
+  const ticketOf = async (token: string, id: number) => (await call('GET', `/tickets/${id}`, token)).body
+  const at = (minutes: number) => new Date(START + minutes * MINUTE).toISOString()
+  const EVENT_START = Date.parse('2026-12-20T21:00:00+05:00')
+
+  async function setup(waiting: number) {
+    const ev = await newEvent()
+    const sellers = await sellOut(ev)
+    const queue: string[] = []
+    for (let i = 0; i < waiting; i++) {
+      const token = await login()
+      assert.equal((await join(token, ev)).status, 200)
+      queue.push(token)
+    }
+    return { ev, sellers, queue }
+  }
+
+  test('выкуп по предложению: один возврат по номиналу, комиссия не берётся повторно', async () => {
+    const { ev, sellers, queue } = await setup(1)
+    const seller = sellers[0]!
+    const id = seller.tickets[0]!.id
+    await giveBack(seller.token, id)
+    now = START + 30 * MINUTE - 1
+    assert.equal(code(await buy(queue[0]!, ev, 2)), 'not_enough_tickets')
+    assert.equal((await ticketOf(seller.token, id)).refund, null)
+    const order = await buy(queue[0]!, ev)
+    assert.equal(order.status, 201)
+    assert.equal(order.body.total, 1000)
+    assert.deepEqual((await ticketOf(seller.token, id)).refund,
+      { amount: 1000, paymentMethod: 'kaspi', createdAt: new Date(now).toISOString() })
+    assert.deepEqual((await call('GET', `/events/${ev.id}`, ev.organizer)).body.finance,
+      { sales: 51000, refunds: 1000, commission: 500, payout: 49500 })
+  })
+
+  test('отклонённые покупки и просмотры не продлевают окно', async () => {
+    const { ev, sellers, queue } = await setup(2)
+    await giveBack(sellers[0]!.token, sellers[0]!.tickets[0]!.id)
+    now = START + 29 * MINUTE
+    await buy(queue[1]!, ev)
+    await view(ev, queue[0])
+    assert.equal((await view(ev, queue[0])).offerExpiresAt, at(30))
+    now = START + 45 * MINUTE
+    // Окно второго началось в 30:00, а не в момент обращения.
+    assert.equal((await view(ev, queue[1])).offerExpiresAt, at(60))
+  })
+
+  test('добравший лимит другим типом сразу отдаёт окно следующему', async () => {
+    const ev = await newEvent({
+      ticketTypes: [{ name: 'A', price: 1000, quantity: 50 }, { name: 'B', price: 1000, quantity: 50 }],
+    })
+    const sellers = await sellOut(ev)
+    const first = await login()
+    const second = await login()
+    await join(first, ev)
+    await join(second, ev)
+    await giveBack(sellers[0]!.token, sellers[0]!.tickets[0]!.id)
+    now = START + 10 * MINUTE
+    assert.equal((await buy(first, { ...ev, typeId: ev.typeId + 1 }, 4)).status, 201)
+    assert.equal((await view(ev, second)).offerExpiresAt, at(40))
+  })
+
+  test('проход по выставленному билету отменяет предложение без возврата денег', async () => {
+    const { ev, sellers, queue } = await setup(1)
+    const seller = sellers[0]!
+    const id = seller.tickets[0]!.id
+    now = ENTRY_OPEN
+    // Сессии выданы раньше и ещё действуют.
+    await giveBack(seller.token, id)
+    const { secret } = (await call('GET', `/tickets/${id}/secret`, seller.token)).body
+    assert.equal((await call('POST', `/events/${ev.id}/checkin`, ev.organizer, { ticketId: id, code: totp(secret, now) })).status, 200)
+    assert.equal((await view(ev, queue[0])).offerExpiresAt, null)
+    assert.equal(code(await buy(queue[0]!, ev)), 'not_enough_tickets')
+    assert.equal((await ticketOf(seller.token, id)).refund, null)
+  })
+
+  test('двери в другом часовом поясе: граница прохода по моменту времени', async () => {
+    const ev = await newEvent({ doorsAt: '2026-12-20T15:00:00Z' }) // 20:00 UTC+5
+    const token = await login()
+    const id = (await buy(token, ev)).body.tickets[0].id
+    const { secret } = (await call('GET', `/tickets/${id}/secret`, token)).body
+    const check = () => call('POST', `/events/${ev.id}/checkin`, ev.organizer, { ticketId: id, code: totp(secret, now) })
+    now = Date.parse('2026-12-20T13:00:00Z') - 1
+    assert.equal(code(await check()), 'entry_not_open')
+    now += 1
+    assert.equal((await check()).status, 200)
+  })
+
+  test('следующий в очереди получает билет раньше посторонних при разном времени выставления', async () => {
+      const { ev, sellers } = await setup(2)
+      await giveBack(sellers[0]!.token, sellers[0]!.tickets[0]!.id)
+      now = START + 10 * MINUTE
+      await giveBack(sellers[1]!.token, sellers[1]!.tickets[0]!.id)
+      now = START + 30 * MINUTE
+      // Второй ещё не видел первый билет, постороннему он доступен быть не должен.
+      assert.equal((await view(ev)).available, 0)
+    })
+
+  test('билет, открытый всем, не уходит обратно в бронь', async () => {
+      const { ev, sellers, queue } = await setup(1)
+      await giveBack(sellers[0]!.token, sellers[0]!.tickets[0]!.id)
+      now = START + 10 * MINUTE
+      // Ждущий один, поэтому второй билет — излишек и открыт всем.
+      await giveBack(sellers[1]!.token, sellers[1]!.tickets[0]!.id)
+      assert.equal((await view(ev)).available, 1)
+      now = START + 30 * MINUTE
+      // Ждущий освободился и второй билет не получал, но тот уже открыт.
+      assert.equal((await view(ev)).available, 2)
+      assert.equal((await view(ev, queue[0])).offerExpiresAt, null)
+    })
+
+  test('деньги получает выставивший раньше, какой бы билет ни был предложен', async () => {
+    const { ev, sellers, queue } = await setup(2)
+    const [a, b] = [sellers[0]!, sellers[1]!]
+    await giveBack(a.token, a.tickets[0]!.id)
+    now = START + 10 * MINUTE
+    await giveBack(b.token, b.tickets[0]!.id)
+    // Второму в очереди предложен билет позднего продавца.
+    assert.equal((await buy(queue[1]!, ev)).status, 201)
+    assert.equal((await ticketOf(a.token, a.tickets[0]!.id)).status, 'returned')
+    assert.equal((await ticketOf(b.token, b.tickets[0]!.id)).status, 'listed_for_return')
+    // Окно первого сохранилось.
+    assert.equal((await view(ev, queue[0])).offerExpiresAt, at(30))
+    assert.equal((await view(ev)).available, 0)
+    assert.equal((await buy(queue[0]!, ev)).status, 201)
+    assert.equal((await ticketOf(b.token, b.tickets[0]!.id)).status, 'returned')
+  })
+
+  test('досчитанное сохраняется, даже когда запрос отклонён', async () => {
+    const { ev, sellers } = await setup(2)
+    const id = sellers[0]!.tickets[0]!.id
+    await giveBack(sellers[0]!.token, id)
+    now = START + 3 * 60 * MINUTE
+    assert.equal(code(await buy(await login(), ev, 4)), 'not_enough_tickets')
+    assert.deepEqual(await store.tx((repo) => repo.listReleased(ev.typeId)), [id])
+  })
+
+  test('долгий простой с длинной очередью досчитывается быстро', async () => {
+    const ev = await newEvent()
+    const sellers = await sellOut(ev)
+    await store.tx(async (repo) => {
+      for (let i = 0; i < 1000; i++) {
+        const user = await repo.findOrCreateUser(`+7703${String(i).padStart(7, '0')}`)
+        await repo.joinWaitlist(ev.id, ev.typeId, user.id, now)
+      }
+    })
+    for (const seller of sellers.slice(0, 20)) {
+      await giveBack(seller.token, seller.tickets[0]!.id)
+      now += MINUTE
+    }
+    now = START + 10 * 24 * 60 * MINUTE
+    const began = performance.now()
+    assert.equal((await view(ev)).available, 0)
+    assert.ok(performance.now() - began < 3000, `${performance.now() - began} мс`)
+  })
+
+  test('после начала события нет предложений и доступных возвратов', async () => {
+      const { ev, sellers, queue } = await setup(1)
+      now = EVENT_START - 5 * MINUTE
+      await giveBack(sellers[0]!.token, sellers[0]!.tickets[0]!.id)
+      assert.ok(Date.parse((await view(ev, queue[0])).offerExpiresAt) <= EVENT_START, 'окно длиннее продаж')
+    })
+
+  test('в момент начала предложения гаснут, возвраты не показываются доступными', async () => {
+      const { ev, sellers, queue } = await setup(1)
+      now = EVENT_START - 5 * MINUTE
+      await giveBack(sellers[0]!.token, sellers[0]!.tickets[0]!.id)
+      now = EVENT_START
+      assert.equal((await view(ev, queue[0])).offerExpiresAt, null)
+      now = EVENT_START + 60 * MINUTE
+      assert.equal((await view(ev)).available, 0)
+    })
+
+  test('после выхода и повторного входа очередь на новый билет начинается не с вышедшего', async () => {
+    const { ev, sellers, queue } = await setup(2)
+    await leave(queue[0]!, ev)
+    await join(queue[0]!, ev)
+    await giveBack(sellers[0]!.token, sellers[0]!.tickets[0]!.id)
+    assert.equal((await view(ev, queue[1])).offerExpiresAt, at(30))
+    assert.equal((await view(ev, queue[0])).offerExpiresAt, null)
   })
 })

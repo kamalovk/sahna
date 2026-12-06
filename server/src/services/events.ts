@@ -6,7 +6,7 @@ import {
   type Category, type EventFields, type EventRecord, type EventStatus, type EventType, type TicketTypeFields, type User,
 } from '../types.ts'
 import * as v from '../validate.ts'
-import { availability } from './tickets.ts'
+import { availability } from './offers.ts'
 
 export const PRICE_STEP = 500
 export const QUANTITY_STEP = 50
@@ -77,18 +77,20 @@ function assertFuture(status: EventStatus, startsAt: number, now: number) {
   if (status === 'published' && startsAt <= now) throw badRequest('startsAt: опубликовать можно только будущее событие')
 }
 
-async function detail(repo: Repo, event: EventRecord, user: User | null) {
+async function detail(repo: Repo, event: EventRecord, user: User | null, now: number) {
   const types = []
   for (const type of await repo.listTicketTypes(event.id)) {
-    const { free, resale } = await availability(repo, type, user?.id ?? 0)
+    const { free, resale, offerExpiresAt } = await availability(repo, type, user?.id ?? 0, now)
     types.push({
       id: type.id,
       name: type.name,
       price: type.price,
       perPersonLimit: type.perPersonLimit,
       refundAtFaceValue: type.refundAtFaceValue,
-      available: free + resale.length,
-      soldOut: free + resale.length === 0,
+      available: free + resale,
+      soldOut: free + resale === 0,
+      // До какого момента возвращаемый билет придержан лично для этого пользователя.
+      offerExpiresAt: offerExpiresAt === null ? null : iso(offerExpiresAt),
       onWaitlist: user ? (await repo.listWaitlist(type.id)).includes(user.id) : false,
       // Тираж виден только организатору.
       ...(user?.id === event.organizerUserId ? { quantity: type.quantity } : {}),
@@ -123,18 +125,18 @@ export function listEvents(
   )
 }
 
-export function getEvent(store: Store, eventId: number, user: User | null) {
+export function getEvent(store: Store, eventId: number, user: User | null, now: number) {
   return store.tx(async (repo) => {
     const event = await repo.getEvent(eventId)
     if (!event || (event.status === 'draft' && event.organizerUserId !== user?.id)) throw notFound()
-    return detail(repo, event, user)
+    return detail(repo, event, user, now)
   })
 }
 
-export function listOwnEvents(store: Store, user: User) {
+export function listOwnEvents(store: Store, user: User, now: number) {
   return store.tx(async (repo) => {
     const result = []
-    for (const event of await repo.listByOrganizer(user.id)) result.push(await detail(repo, event, user))
+    for (const event of await repo.listByOrganizer(user.id)) result.push(await detail(repo, event, user, now))
     return result
   })
 }
@@ -146,7 +148,7 @@ export function createEvent(store: Store, user: User, body: unknown, now: number
     await repo.ensureOrganizer(user.id, input.organizerName)
     const eventId = await repo.createEvent(user.id, input.fields, input.status)
     await repo.replaceTicketTypes(eventId, input.ticketTypes)
-    return detail(repo, (await repo.getEvent(eventId))!, user)
+    return detail(repo, (await repo.getEvent(eventId))!, user, now)
   })
 }
 
@@ -159,7 +161,7 @@ export function updateDraft(store: Store, user: User, eventId: number, body: unk
     await repo.ensureOrganizer(user.id, input.organizerName)
     await repo.updateEvent(eventId, input.fields, input.status)
     await repo.replaceTicketTypes(eventId, input.ticketTypes)
-    return detail(repo, (await repo.getEvent(eventId))!, user)
+    return detail(repo, (await repo.getEvent(eventId))!, user, now)
   })
 }
 
@@ -168,6 +170,6 @@ export function publishEvent(store: Store, user: User, eventId: number, now: num
     const event = await ownEvent(repo, eventId, user)
     assertFuture('published', event.startsAt, now)
     await repo.setEventStatus(eventId, 'published')
-    return detail(repo, (await repo.getEvent(eventId))!, user)
+    return detail(repo, (await repo.getEvent(eventId))!, user, now)
   })
 }
