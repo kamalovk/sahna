@@ -13,7 +13,9 @@ type Props = {
 export function BackButton({ className, fallback = '/', disabled, size = 20 }: Props) {
   const navigate = useNavigate()
   // key === 'default' — внутри приложения возвращаться некуда.
-  const direct = useLocation().key === 'default'
+  // state.direct — то же после замены записи на самом экране.
+  const { key, state } = useLocation()
+  const direct = key === 'default' || state?.direct === true
   return (
     <button
       type="button"

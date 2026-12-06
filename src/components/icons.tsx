@@ -30,6 +30,11 @@ export const BackIcon = (p: Props) => (
     <path d="M15 5l-7 7 7 7" />
   </Icon>
 )
+export const NextIcon = (p: Props) => (
+  <Icon {...p}>
+    <path d="M9 5l7 7-7 7" />
+  </Icon>
+)
 export const ShareIcon = (p: Props) => (
   <Icon {...p}>
     <path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 13v6h14v-6" />

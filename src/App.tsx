@@ -4,14 +4,14 @@ import { t } from './i18n'
 import { Afisha } from './pages/Afisha'
 import { Checkout } from './pages/Checkout'
 import { EventPage } from './pages/Event'
+import { ReturnTicket } from './pages/ReturnTicket'
 import { Stub } from './pages/Stub'
+import { TicketPage } from './pages/Ticket'
 import { Tickets } from './pages/Tickets'
 
 const screens = [
   ['/login', t.screens.login],
   ['/login/code', t.screens.loginCode],
-  ['/tickets/:id', t.screens.ticket],
-  ['/tickets/:id/return', t.screens.returnTicket],
   ['/create', t.screens.createEvent],
   ['/create/tickets', t.screens.createTickets],
 ] as const
@@ -28,18 +28,10 @@ export function App() {
       <Route path="/events/:id" element={<EventPage />} />
       <Route path="/events/:id/checkout" element={<Checkout />} />
       <Route path="/tickets" element={<Tickets />} />
+      <Route path="/tickets/:id" element={<TicketPage />} />
+      <Route path="/tickets/:id/return" element={<ReturnTicket />} />
       {screens.map(([path, title]) => (
-        <Route
-          key={path}
-          path={path}
-          element={
-            <Stub
-              title={title}
-              tabs={path === '/tickets/:id'}
-              back={path === '/tickets/:id/return' ? '/tickets' : undefined}
-            />
-          }
-        />
+        <Route key={path} path={path} element={<Stub title={title} />} />
       ))}
       {DevKit && (
         <Route

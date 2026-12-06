@@ -86,6 +86,10 @@
   color: var(--muted);
   font-size: var(--fs-14);
 }
+.listed {
+  font-size: var(--fs-13);
+  font-weight: var(--fw-semibold);
+}
 .actions {
   display: flex;
   gap: var(--space-8);

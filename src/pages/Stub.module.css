@@ -1,20 +1,6 @@
 .stub {
   flex: 1;
-  padding: var(--space-20);
-}
-.bare {
-  padding-bottom: calc(var(--space-20) + var(--safe-bottom));
-}
-.back {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--tap);
-  height: var(--tap);
-  margin-left: calc(-1 * var(--space-10));
-  padding: 0;
-  border: 0;
-  background: transparent;
+  padding: var(--space-20) var(--space-20) calc(var(--space-20) + var(--safe-bottom));
 }
 .title {
   margin: 0;

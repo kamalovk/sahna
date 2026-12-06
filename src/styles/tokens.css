@@ -87,6 +87,15 @@
   --poster-featured-h: 200px;
   --poster-hero-h: 280px;
 
+  --radius-ticket: 24px;
+  --ticket-notch: 28px;
+  --step-mark: 28px;
+
+  /* QR всегда тёмный на белом, иначе сканер его не прочтёт. */
+  --qr-size: 200px;
+  --qr-bg: #FFFFFF;
+  --qr-ink: #111110;
+
   --radio: 20px;
   --radio-gap: 3px;
   --h-option: 56px;
@@ -130,6 +139,8 @@
   --switch-off-track: #D6D4CB;
   --switch-off-knob: #FFFFFF;
 
+  --amount: #111110;
+
   --ticket-bg: #111110;
   --ticket-border: #111110;
   --ticket-text: #F5F4F0;
@@ -163,6 +174,8 @@
     --switch-off-track: #34342F;
     --switch-off-knob: #A3A29B;
 
+    --amount: #D4F34A;
+
     --ticket-bg: #1B1B19;
     --ticket-border: #2A2A27;
     --ticket-text: #F5F4F0;
@@ -195,6 +208,8 @@
 
   --switch-off-track: #34342F;
   --switch-off-knob: #A3A29B;
+
+  --amount: #D4F34A;
 
   --ticket-bg: #1B1B19;
   --ticket-border: #2A2A27;

@@ -21,6 +21,9 @@ function TicketCard({ group, past }: { group: TicketGroup; past: boolean }) {
   const start = formatEventDate(event.startsAt)
   const typeName = tickets[0].typeName
   const first = `/tickets/${tickets[0].id}`
+  const listed = tickets.filter((ticket) => ticket.status === 'listed_for_return').length
+  // Вернуть из списка предлагаем первый ещё не выставленный; конкретный выбирают на билете.
+  const returnable = tickets.find((ticket) => ticket.status === 'active')
 
   return (
     <li className={styles.card}>
@@ -38,11 +41,12 @@ function TicketCard({ group, past }: { group: TicketGroup; past: boolean }) {
           {s.count(tickets.length)}
           {typeName && ` · ${typeName}`}
         </span>
+        {listed > 0 && <span className={styles.listed}>{s.listed(listed)}</span>}
         {!past && (
           <div className={styles.actions}>
-            {!started && (
+            {!started && returnable && (
               <ButtonLink
-                to={`${first}/return`}
+                to={`/tickets/${returnable.id}/return`}
                 variant="secondary"
                 size="sm"
                 aria-label={s.forEvent(s.giveBack, event.title)}

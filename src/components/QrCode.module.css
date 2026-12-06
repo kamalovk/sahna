@@ -1,0 +1,11 @@
+.frame {
+  padding: var(--space-16);
+  border-radius: var(--radius-button);
+  background: var(--qr-bg);
+}
+.code {
+  display: block;
+  width: var(--qr-size);
+  height: var(--qr-size);
+  fill: var(--qr-ink);
+}
