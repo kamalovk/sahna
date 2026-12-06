@@ -28,24 +28,21 @@ function Rings({ cx, cy, radii }: { cx: number; cy: number; radii: [number, numb
   )
 }
 
+const background = { rings: lime, triangle: 'var(--poster-lilac)', circles: 'var(--poster-peach)' }
+
+/** Фигуры в квадрате 64×64. */
+function Shapes({ art }: { art: PosterArt }) {
+  if (art === 'rings') return <Rings cx={42} cy={32} radii={[26, 15, 5]} />
+  if (art === 'triangle') return <path d="M8 54L32 10l24 44z" fill={ink} />
+  return (
+    <>
+      <circle cx="22" cy="32" r="16" fill={ink} />
+      <circle cx="42" cy="32" r="16" fill="none" stroke={ink} strokeWidth="4" />
+    </>
+  )
+}
+
 function Artwork({ art, size }: Required<Props>) {
-  const patternId = useId()
-
-  if (art === 'rings' && size === 'featured') {
-    return (
-      <svg viewBox="0 0 350 200" preserveAspectRatio="xMidYMid slice">
-        <defs>
-          <pattern id={patternId} width="40" height="24" patternUnits="userSpaceOnUse">
-            <path d={HORN} fill="none" stroke={ink} strokeWidth="1.4" strokeLinecap="round" />
-          </pattern>
-        </defs>
-        <rect width="350" height="200" fill={lime} />
-        <Rings cx={236} cy={104} radii={[118, 70, 24]} />
-        <rect y="176" width="350" height="24" fill={`url(#${patternId})`} />
-      </svg>
-    )
-  }
-
   if (art === 'rings' && size === 'hero') {
     return (
       <svg viewBox="0 0 390 280" preserveAspectRatio="xMidYMid slice">
@@ -56,19 +53,34 @@ function Artwork({ art, size }: Required<Props>) {
     )
   }
 
-  const background = { rings: lime, triangle: 'var(--poster-lilac)', circles: 'var(--poster-peach)' }
   return (
     <svg viewBox="0 0 64 64" preserveAspectRatio="xMidYMid meet">
       {/* Фон с запасом, чтобы закрывал и широкие размеры. */}
       <rect x="-200" y="-200" width="464" height="464" fill={background[art]} />
-      {art === 'rings' && <Rings cx={42} cy={32} radii={[26, 15, 5]} />}
-      {art === 'triangle' && <path d="M8 54L32 10l24 44z" fill={ink} />}
-      {art === 'circles' && (
-        <>
-          <circle cx="22" cy="32" r="16" fill={ink} />
-          <circle cx="42" cy="32" r="16" fill="none" stroke={ink} strokeWidth="4" />
-        </>
+      <Shapes art={art} />
+    </svg>
+  )
+}
+
+/** Большой постер афиши: рисунок события и полоса орнамента поверх, одна для любого события. */
+function Featured({ art }: { art: PosterArt }) {
+  const patternId = useId()
+  return (
+    <svg viewBox="0 0 350 200" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <pattern id={patternId} width="40" height="24" patternUnits="userSpaceOnUse">
+          <path d={HORN} fill="none" stroke={ink} strokeWidth="1.4" strokeLinecap="round" />
+        </pattern>
+      </defs>
+      <rect width="350" height="200" fill={background[art]} />
+      {art === 'rings' ? (
+        <Rings cx={236} cy={104} radii={[118, 70, 24]} />
+      ) : (
+        <svg viewBox="0 0 64 64" width="350" height="200">
+          <Shapes art={art} />
+        </svg>
       )}
+      <rect y="176" width="350" height="24" fill={`url(#${patternId})`} />
     </svg>
   )
 }
@@ -77,7 +89,7 @@ function Artwork({ art, size }: Required<Props>) {
 export function Poster({ art, size = 'thumb' }: Props) {
   return (
     <div className={cx(styles.poster, styles[size])} aria-hidden="true">
-      <Artwork art={art} size={size} />
+      {size === 'featured' ? <Featured art={art} /> : <Artwork art={art} size={size} />}
     </div>
   )
 }

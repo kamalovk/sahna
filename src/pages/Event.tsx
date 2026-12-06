@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { getEvent, type EventDetails } from '../api/events'
 import { Button, ButtonLink } from '../components/Button'
@@ -13,6 +13,7 @@ import { appUrl, copyText, share } from '../platform/share'
 import styles from './Event.module.css'
 
 const s = t.eventPage
+const NOTICE_MS = 3000
 
 function BackButton({ floating }: { floating?: boolean }) {
   const navigate = useNavigate()
@@ -23,7 +24,7 @@ function BackButton({ floating }: { floating?: boolean }) {
       type="button"
       className={cx(styles.round, floating ? styles.back : styles.backPlain)}
       aria-label={s.back}
-      onClick={() => (direct ? navigate('/') : navigate(-1))}
+      onClick={() => (direct ? navigate('/', { replace: true }) : navigate(-1))}
     >
       <BackIcon size={20} />
     </button>
@@ -34,12 +35,27 @@ function EventView({ event }: { event: EventDetails }) {
   const [notice, setNotice] = useState('')
   const start = formatEventDateLong(event.startsAt)
 
+  // Пока открыто системное окно, повторные нажатия игнорируются.
+  const sharing = useRef(false)
+
+  useEffect(() => {
+    if (!notice) return
+    const timer = setTimeout(() => setNotice(''), NOTICE_MS)
+    return () => clearTimeout(timer)
+  }, [notice])
+
   const onShare = async () => {
+    if (sharing.current) return
+    sharing.current = true
     setNotice('')
-    const url = appUrl(`/events/${event.id}`)
-    const result = await share({ title: event.title, url })
-    if (result === 'unavailable') {
-      setNotice((await copyText(url)) ? s.linkCopied : s.shareFailed)
+    try {
+      const url = appUrl(`/events/${event.id}`)
+      const result = await share({ title: event.title, url })
+      if (result === 'unavailable') {
+        setNotice((await copyText(url)) ? s.linkCopied : s.shareFailed)
+      }
+    } finally {
+      sharing.current = false
     }
   }
 

@@ -115,14 +115,15 @@ describe('загрузка и ошибка', () => {
 describe('карточки', () => {
   it('цены, даты и порядок', async () => {
     await open()
-    expect(ids()).toEqual(['1', '2', '3'])
+    // Большая карточка — ближайшее по дате, остальные следом по порядку.
+    expect(ids()).toEqual(['2', '3', '1'])
     const text = cards().map((a) => a.textContent)
-    expect(text[0]).toContain('Сб, 19 дек · 21:00')
-    expect(text[0]).toContain(`от 6${N}000${N}₸`)
-    expect(text[1]).toContain('Пт, 11 дек · Бар «Двор»')
-    expect(text[1]).toContain(`2${N}500${N}₸`)
-    expect(text[2]).toContain('Вс, 13 дек · «Подвал 12»')
-    expect(text[2]).toContain(`4${N}000${N}₸`)
+    expect(text[0]).toContain('Пт, 11 дек · 20:00')
+    expect(text[0]).toContain(`от 2${N}500${N}₸`)
+    expect(text[1]).toContain('Вс, 13 дек · «Подвал 12»')
+    expect(text[1]).toContain(`4${N}000${N}₸`)
+    expect(text[2]).toContain('Сб, 19 дек · Клуб «Полюс»')
+    expect(text[2]).toContain(`6${N}000${N}₸`)
   })
 
   it.each([

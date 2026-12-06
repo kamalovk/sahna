@@ -21,6 +21,13 @@
   position: absolute;
   top: var(--space-16);
 }
+/* Постер бывает и светлым, и тёмным в обеих темах, поэтому кольцо двухцветное. */
+.back:focus-visible,
+.share:focus-visible {
+  outline: var(--border-strong) solid var(--focus-on-poster);
+  outline-offset: 0;
+  box-shadow: 0 0 0 calc(2 * var(--border-strong)) var(--poster-ink);
+}
 .back {
   left: var(--space-16);
 }

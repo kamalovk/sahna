@@ -18,9 +18,8 @@ const categories: Array<Category | 'all'> = ['all', 'music', 'clubs', 'standup',
 const loadEvents = () => getEvents()
 
 function EventList({ events }: { events: EventSummary[] }) {
-  // Большая карточка: отмеченное событие, а если фильтр его убрал — ближайшее.
-  const featured = events.find((event) => event.featured) ?? events[0]
-  const rest = events.filter((event) => event !== featured)
+  // События отсортированы по дате: большой карточкой всегда идёт ближайшее из показанных.
+  const [featured, ...rest] = events
   const featuredDate = formatEventDate(featured.startsAt)
 
   return (

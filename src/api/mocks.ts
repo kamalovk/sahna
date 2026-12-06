@@ -12,7 +12,6 @@ export const mockEvents: EventSummary[] = [
     venueName: 'Клуб «Полюс»',
     priceFrom: 6000,
     art: 'rings',
-    featured: true,
   },
   {
     id: '2',
