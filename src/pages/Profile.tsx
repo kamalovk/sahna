@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { getSessionPhone, signOut } from '../api/auth'
 import { currentCity } from '../api/events'
-import { ButtonLink } from '../components/Button'
+import { Button, ButtonLink } from '../components/Button'
 import { NextIcon, PlusIcon, UserIcon } from '../components/icons'
 import { Segmented } from '../components/Segmented'
 import { TabBar } from '../components/TabBar'
 import { t } from '../i18n'
 import { formatPhone } from '../lib/phone'
+import { promptInstall, useInstallWay } from '../platform/install'
 import { useTheme, type ThemePreference } from '../theme/theme'
 import styles from './Profile.module.css'
 
@@ -18,6 +19,7 @@ export function Profile() {
   const [theme, setTheme] = useTheme()
   const [phone] = useState(getSessionPhone)
   const s = t.profile
+  const install = useInstallWay()
 
   return (
     <>
@@ -80,6 +82,20 @@ export function Profile() {
               <NextIcon size={18} />
             </button>
           ))}
+          {install === 'prompt' && (
+            <div className={styles.row}>
+              <span>{t.install.title}</span>
+              <Button variant="secondary" size="sm" onClick={promptInstall}>
+                {t.install.action}
+              </Button>
+            </div>
+          )}
+          {install === 'ios' && (
+            <div className={styles.row}>
+              <span>{t.install.title}</span>
+              <span className={styles.hint}>{t.install.ios}</span>
+            </div>
+          )}
           {phone && (
             <button
               type="button"

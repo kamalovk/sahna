@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { CODE_LENGTH, RESEND_SECONDS, confirmCode, getPendingCode, requestCode } from '../api/auth'
 import { Button } from '../components/Button'
 import { CodeInput } from '../components/CodeInput'
+import { DemoNotice } from '../components/DemoNotice'
 import { BackIcon } from '../components/icons'
 import { t } from '../i18n'
 import { formatPhone } from '../lib/phone'
@@ -82,6 +83,7 @@ export function LoginCode() {
           </div>
         </div>
         <div className={styles.bar}>
+          <DemoNotice />
           <Button type="submit" block disabled={!complete}>
             {s.submit}
           </Button>

@@ -1,0 +1,17 @@
+.bar {
+  position: sticky;
+  top: var(--safe-top);
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-8) var(--space-20);
+  border-bottom: var(--border) solid var(--line);
+  background: var(--surface);
+}
+.text {
+  flex: 1;
+  font-size: var(--fs-14);
+  font-weight: var(--fw-semibold);
+}

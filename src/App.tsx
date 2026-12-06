@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
+import { UpdateNotice } from './components/UpdateNotice'
 import { Afisha } from './pages/Afisha'
 import { Checkout } from './pages/Checkout'
 import { CreateEvent } from './pages/CreateEvent'
@@ -20,30 +21,33 @@ const DevKit = import.meta.env.DEV
 
 export function App() {
   return (
-    <Routes>
-      <Route path="/" element={<Afisha />} />
-      <Route path="/events/:id" element={<EventPage />} />
-      <Route path="/events/:id/checkout" element={<Checkout />} />
-      <Route path="/tickets" element={<Tickets />} />
-      <Route path="/tickets/:id" element={<TicketPage />} />
-      <Route path="/tickets/:id/return" element={<ReturnTicket />} />
-      <Route path="/create" element={<CreateEvent />} />
-      <Route path="/create/tickets" element={<CreateTickets />} />
-      <Route path="/search" element={<Search />} />
-      <Route path="/profile" element={<Profile />} />
-      <Route path="/login" element={<Login />} />
-      <Route path="/login/code" element={<LoginCode />} />
-      {DevKit && (
-        <Route
-          path="/dev/kit"
-          element={
-            <Suspense>
-              <DevKit />
-            </Suspense>
-          }
-        />
-      )}
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <>
+      <UpdateNotice />
+      <Routes>
+        <Route path="/" element={<Afisha />} />
+        <Route path="/events/:id" element={<EventPage />} />
+        <Route path="/events/:id/checkout" element={<Checkout />} />
+        <Route path="/tickets" element={<Tickets />} />
+        <Route path="/tickets/:id" element={<TicketPage />} />
+        <Route path="/tickets/:id/return" element={<ReturnTicket />} />
+        <Route path="/create" element={<CreateEvent />} />
+        <Route path="/create/tickets" element={<CreateTickets />} />
+        <Route path="/search" element={<Search />} />
+        <Route path="/profile" element={<Profile />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/login/code" element={<LoginCode />} />
+        {DevKit && (
+          <Route
+            path="/dev/kit"
+            element={
+              <Suspense>
+                <DevKit />
+              </Suspense>
+            }
+          />
+        )}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </>
   )
 }

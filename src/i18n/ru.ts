@@ -1,6 +1,13 @@
 export const ru = {
   appName: 'Sahna',
   wordmark: 'sahna',
+  demo: 'Демо: билеты не продаются',
+  update: { available: 'Доступна новая версия', apply: 'Обновить', later: 'Позже' },
+  install: {
+    title: 'Установить приложение',
+    action: 'Установить',
+    ios: 'В Safari: «Поделиться» → «На экран Домой»',
+  },
   tabs: {
     label: 'Основная навигация',
     events: 'Афиша',
@@ -142,6 +149,8 @@ export const ru = {
     listed: 'В листе ожидания',
     listedNote: 'Билет действует, пока его не купили.',
     notFound: 'Билет не найден',
+    unlist: 'Снять с возврата',
+    unlistFailed: 'Не удалось снять билет с возврата.',
   },
   returnPage: {
     which: (n: number, total: number) => `билет ${n} из ${total}`,

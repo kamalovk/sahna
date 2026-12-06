@@ -13,6 +13,7 @@ import {
 } from '../api/orders'
 import { BackButton } from '../components/BackButton'
 import { Button, ButtonLink } from '../components/Button'
+import { DemoNotice } from '../components/DemoNotice'
 import { Poster } from '../components/Poster'
 import { Stepper } from '../components/Stepper'
 import { t } from '../i18n'
@@ -110,6 +111,7 @@ function CheckoutForm({
       </div>
 
       <div className={styles.bar}>
+        <DemoNotice />
         {failed && (
           <p role="alert" className={styles.error}>
             {s.payError}

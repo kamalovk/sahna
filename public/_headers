@@ -1,0 +1,12 @@
+# Cloudflare Pages: service worker и оболочка всегда перепроверяются, иначе обновления не доедут.
+/sw.js
+  Cache-Control: no-cache
+
+/index.html
+  Cache-Control: no-cache
+
+/manifest.webmanifest
+  Cache-Control: no-cache
+
+# /assets/* без immutable: вместо отсутствующего файла Pages отдаёт index.html,
+# и такой ответ нельзя запоминать надолго.

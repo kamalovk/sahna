@@ -98,6 +98,13 @@ button.row:disabled {
 .row > svg {
   color: var(--muted);
 }
+.hint {
+  width: 100%;
+  padding-bottom: var(--space-8);
+  color: var(--muted);
+  font-size: var(--fs-13);
+  font-weight: var(--fw-regular);
+}
 .signOut {
   color: var(--muted);
 }

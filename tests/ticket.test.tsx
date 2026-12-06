@@ -96,7 +96,7 @@ describe('билет и возврат', () => {
     await user.click(screen.getByRole('link', { name: /^Открыть/ }))
     await user.click(await screen.findByRole('button', { name: 'Следующий билет' }))
     expect(await screen.findByText('В листе ожидания')).toBeInTheDocument()
-    expect(button('Вернуть билет')).toBeDisabled()
+    expect(button('Снять с возврата')).toBeEnabled()
     expect(qr()).toContain('path')
   })
 
@@ -123,5 +123,27 @@ describe('билет и возврат', () => {
   it('чужой адрес', async () => {
     open('/tickets/nope')
     expect(await screen.findByText('Билет не найден')).toBeInTheDocument()
+  })
+})
+
+describe('снятие с возврата', () => {
+  it('возвращает обычный билет и кнопку «Вернуть билет»', async () => {
+    seed()
+    await returnTicket('a-1')
+    const user = open('/tickets/a-1')
+    await user.click(await screen.findByRole('button', { name: 'Снять с возврата' }))
+    const link = await screen.findByRole('link', { name: 'Вернуть билет' })
+    expect(link).toHaveFocus()
+    expect(screen.queryByText('В листе ожидания')).not.toBeInTheDocument()
+    expect((await getTickets())[0].status).toBe('active')
+  })
+
+  it('после начала события кнопки нет', async () => {
+    seed()
+    await returnTicket('a-1')
+    vi.setSystemTime(new Date(START))
+    open('/tickets/a-1')
+    expect(await screen.findByText('1 из 2')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Снять с возврата' })).not.toBeInTheDocument()
   })
 })

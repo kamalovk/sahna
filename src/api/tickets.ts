@@ -34,6 +34,10 @@ function readListed(): string[] {
   }
 }
 
+function writeListed(listed: string[]) {
+  unsaved = storage.set(KEY, JSON.stringify(listed)) ? null : listed
+}
+
 // Тестовый секрет выводится из id и ничего не защищает: настоящий выдаст сервер.
 const mockSecret = (id: string) =>
   base32Encode(sha1(new TextEncoder().encode(`sahna-mock-ticket:${id}`)))
@@ -75,6 +79,12 @@ export async function returnTicket(id: string): Promise<void> {
     throw new Error('Этот билет нельзя вернуть')
   }
   if (found.ticket.status === 'listed_for_return') return
-  const listed = [...readListed(), id]
-  unsaved = storage.set(KEY, JSON.stringify(listed)) ? null : listed
+  writeListed([...readListed(), id])
+}
+
+/** Снимает билет с возврата: можно, пока его не купили и событие не началось. */
+export async function cancelReturn(id: string): Promise<void> {
+  const found = await getTicket(id)
+  if (!found || isPast(found.ticket.event)) throw new Error('Этот билет нельзя снять с возврата')
+  writeListed(readListed().filter((item) => item !== id))
 }

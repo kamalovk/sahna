@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
-import { getTickets, type Ticket } from '../api/tickets'
+import { cancelReturn, getTickets, type Ticket } from '../api/tickets'
 import { BackButton } from '../components/BackButton'
 import { Button, ButtonLink } from '../components/Button'
+import { DemoNotice } from '../components/DemoNotice'
 import { BackIcon, NextIcon } from '../components/icons'
 import { Poster } from '../components/Poster'
 import { QrCode } from '../components/QrCode'
@@ -28,7 +29,15 @@ function useTicketCode({ id, secret }: Ticket) {
   return `sahna:${id}:${totp(secret, Date.now())}`
 }
 
-function TicketView({ ticket, siblings }: { ticket: Ticket; siblings: Ticket[] }) {
+function TicketView({
+  ticket,
+  siblings,
+  onUnlisted,
+}: {
+  ticket: Ticket
+  siblings: Ticket[]
+  onUnlisted: (id: string) => void
+}) {
   const { event, typeName } = ticket
   const start = formatEventDate(event.startsAt)
   const code = useTicketCode(ticket)
@@ -41,6 +50,27 @@ function TicketView({ ticket, siblings }: { ticket: Ticket; siblings: Ticket[] }
   const previous = useRef<HTMLButtonElement>(null)
   const next = useRef<HTMLButtonElement>(null)
   const pressed = useRef(0)
+  const actions = useRef<HTMLDivElement>(null)
+  const unlisted = useRef(false)
+  const [failedId, setFailedId] = useState('')
+
+  // Нажатая кнопка сменяется ссылкой «Вернуть билет»: фокус переходит на неё.
+  useLayoutEffect(() => {
+    if (!unlisted.current || listed) return
+    unlisted.current = false
+    actions.current?.querySelector('a')?.focus()
+  }, [listed])
+
+  const unlist = async () => {
+    setFailedId('')
+    try {
+      await cancelReturn(ticket.id)
+      unlisted.current = true
+      onUnlisted(ticket.id)
+    } catch {
+      setFailedId(ticket.id)
+    }
+  }
 
   // На крайнем билете нажатая стрелка гаснет: фокус переходит на соседнюю.
   useLayoutEffect(() => {
@@ -125,12 +155,18 @@ function TicketView({ ticket, siblings }: { ticket: Ticket; siblings: Ticket[] }
         </div>
       </article>
 
-      <div className={styles.actions}>
+      {failedId === ticket.id && <p role="alert">{s.unlistFailed}</p>}
+
+      <div className={styles.actions} ref={actions}>
         {/* Экрана передачи в макете нет: кнопка пока неактивна. */}
         <Button variant="outline" size="md" disabled>
           {s.transfer}
         </Button>
-        {listed || started || event.noRefund || ticket.price === undefined ? (
+        {listed ? (
+          <Button variant="outline" size="md" onClick={unlist}>
+            {s.unlist}
+          </Button>
+        ) : started || event.noRefund || ticket.price === undefined ? (
           <Button variant="outline" size="md" disabled>
             {t.tickets.giveBack}
           </Button>
@@ -148,7 +184,11 @@ export function TicketPage() {
   const { id = '' } = useParams()
   // Все билеты разом: переключение не перезагружает экран и не сбрасывает фокус.
   const { load, retry } = useLoad(loadTickets)
-  const tickets = load.status === 'ready' ? load.data : []
+  // Снятые с возврата на этом экране: без перезагрузки списка и мигания.
+  const [unlisted, setUnlisted] = useState<string[]>([])
+  const tickets = (load.status === 'ready' ? load.data : []).map((item) =>
+    unlisted.includes(item.id) ? { ...item, status: 'active' as const } : item,
+  )
   const ticket = tickets.find((item) => item.id === id)
 
   useEffect(() => {
@@ -162,6 +202,8 @@ export function TicketPage() {
           <BackButton className={styles.back} fallback="/tickets" size={22} />
           <h1 className={styles.title}>{t.screens.ticket}</h1>
         </header>
+
+        <DemoNotice />
 
         <div role="status">
           {load.status === 'loading' && <p className={styles.message}>{t.afisha.loading}</p>}
@@ -179,6 +221,7 @@ export function TicketPage() {
             <TicketView
               ticket={ticket}
               siblings={tickets.filter((item) => item.event.id === ticket.event.id)}
+              onUnlisted={(unlistedId) => setUnlisted((ids) => [...ids, unlistedId])}
             />
           ) : (
             <div className={styles.message}>

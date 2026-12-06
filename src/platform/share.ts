@@ -5,7 +5,8 @@ export type ShareResult = 'shared' | 'cancelled' | 'unavailable'
 
 /** Абсолютная ссылка на экран приложения. В обёртке здесь будет публичный домен. */
 export function appUrl(path: string): string {
-  return new URL(path, window.location.origin).href
+  const base = new URL(import.meta.env.BASE_URL, window.location.origin)
+  return new URL(path.replace(/^\//, ''), base).href
 }
 
 export async function copyText(text: string): Promise<boolean> {

@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router'
 import { getPendingCode, getSessionPhone, isPhone, requestCode } from '../api/auth'
 import { BackButton } from '../components/BackButton'
 import { Button } from '../components/Button'
+import { DemoNotice } from '../components/DemoNotice'
 import { Input } from '../components/Input'
 import { Logo } from '../components/Logo'
 import { Segmented } from '../components/Segmented'
@@ -74,6 +75,7 @@ export function Login() {
           onChange={change}
           error={invalid ? s.phoneError : undefined}
         />
+        <DemoNotice />
         <Button type="submit" block>
           {s.getCode}
         </Button>
