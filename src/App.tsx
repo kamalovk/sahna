@@ -5,11 +5,11 @@ import { Afisha } from './pages/Afisha'
 import { Checkout } from './pages/Checkout'
 import { EventPage } from './pages/Event'
 import { Stub } from './pages/Stub'
+import { Tickets } from './pages/Tickets'
 
 const screens = [
   ['/login', t.screens.login],
   ['/login/code', t.screens.loginCode],
-  ['/tickets', t.screens.tickets],
   ['/tickets/:id', t.screens.ticket],
   ['/tickets/:id/return', t.screens.returnTicket],
   ['/create', t.screens.createEvent],
@@ -27,8 +27,19 @@ export function App() {
       <Route path="/" element={<Afisha />} />
       <Route path="/events/:id" element={<EventPage />} />
       <Route path="/events/:id/checkout" element={<Checkout />} />
+      <Route path="/tickets" element={<Tickets />} />
       {screens.map(([path, title]) => (
-        <Route key={path} path={path} element={<Stub title={title} tabs={path === '/tickets'} />} />
+        <Route
+          key={path}
+          path={path}
+          element={
+            <Stub
+              title={title}
+              tabs={path === '/tickets/:id'}
+              back={path === '/tickets/:id/return' ? '/tickets' : undefined}
+            />
+          }
+        />
       ))}
       {DevKit && (
         <Route

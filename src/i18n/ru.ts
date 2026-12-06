@@ -73,6 +73,26 @@ export const ru = {
     limitText: (max: number) => `На один аккаунт можно купить не больше ${max} билетов на событие.`,
     toTickets: 'Мои билеты',
   },
+  tickets: {
+    tabsLabel: 'Когда',
+    upcoming: 'Предстоящие',
+    past: 'Прошедшие',
+    count: (n: number) => {
+      const word =
+        n % 10 === 1 && n % 100 !== 11
+          ? 'билет'
+          : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100)
+            ? 'билета'
+            : 'билетов'
+      return `${n} ${word}`
+    },
+    open: 'Открыть',
+    giveBack: 'Вернуть билет',
+    forEvent: (action: string, title: string) => `${action}: ${title}`,
+    emptyUpcoming: 'Пока нет предстоящих билетов.',
+    emptyPast: 'Прошедших событий пока нет.',
+    loadError: 'Не удалось загрузить билеты.',
+  },
   date: {
     weekdaysFull: [
       'Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота',

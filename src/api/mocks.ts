@@ -46,3 +46,6 @@ export const mockEventDetails: Record<string, Partial<EventDetails>> = {
 }
 
 export const mockAddress = '[АДРЕС]'
+
+// Тип билета из макета Tickets.dc.html есть только у «Тихого Океана».
+export const mockTicketTypes: Record<string, string> = { '1': 'Танцпол' }
