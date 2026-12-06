@@ -98,3 +98,9 @@ export const ImageIcon = (p: Props) => (
     <path d="M21 16l-5-5-8 9" />
   </Icon>
 )
+export const ClockIcon = (p: Props) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7v5l3 2" />
+  </Icon>
+)

@@ -1,0 +1,103 @@
+.page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+  padding: var(--space-20);
+}
+.user {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+}
+.avatar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--avatar);
+  height: var(--avatar);
+  border: var(--border) solid var(--line);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+}
+.who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.name {
+  margin: 0;
+  font-size: var(--fs-22);
+  font-weight: var(--fw-heavy);
+  line-height: var(--lh-snug);
+  letter-spacing: var(--ls-tight);
+}
+.muted {
+  color: var(--muted);
+  font-size: var(--fs-14);
+}
+.create {
+  display: flex;
+  align-items: center;
+  gap: var(--space-14);
+  padding: var(--space-16);
+  border: var(--border) solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.plus {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: var(--radius-full);
+  background: var(--primary-bg);
+  color: var(--primary-text);
+}
+.createTitle {
+  font-size: var(--fs-16);
+  font-weight: var(--fw-heavy);
+  letter-spacing: var(--ls-snug);
+}
+.createText {
+  color: var(--muted);
+  font-size: var(--fs-13);
+  line-height: var(--lh-snug);
+}
+.rows {
+  display: flex;
+  flex-direction: column;
+  border-top: var(--border) solid var(--line);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8) var(--space-12);
+  min-height: var(--h-row);
+  padding: var(--space-4) 0;
+  border: 0;
+  border-bottom: var(--border) solid var(--line);
+  background: transparent;
+  text-align: left;
+  font-size: var(--fs-16);
+  font-weight: var(--fw-semibold);
+}
+.row:last-child {
+  border-bottom: 0;
+}
+button.row:disabled {
+  color: var(--muted);
+}
+.row > svg {
+  color: var(--muted);
+}
+.signOut {
+  color: var(--muted);
+}

@@ -1,59 +1,20 @@
 import { useState } from 'react'
-import { currentCity, getEvents, type Category, type EventSummary } from '../api/events'
+import { currentCity, getEvents, type Category } from '../api/events'
 import { Button } from '../components/Button'
 import { Chip } from '../components/Chip'
-import { EventCard } from '../components/EventCard'
+import { EventList } from '../components/EventList'
 import { ChevronDownIcon, SearchIcon } from '../components/icons'
 import { Input } from '../components/Input'
 import { Logo } from '../components/Logo'
 import { TabBar } from '../components/TabBar'
 import { t } from '../i18n'
 import { filterEvents, isPast } from '../lib/filterEvents'
-import { formatEventDate } from '../lib/format'
 import { useLoad } from '../lib/useLoad'
 import styles from './Afisha.module.css'
 
 const categories: Array<Category | 'all'> = ['all', 'music', 'clubs', 'standup', 'theatre']
 
 const loadEvents = () => getEvents()
-
-function EventList({ events }: { events: EventSummary[] }) {
-  // События отсортированы по дате: большой карточкой всегда идёт ближайшее из показанных.
-  const [featured, ...rest] = events
-  const featuredDate = formatEventDate(featured.startsAt)
-
-  return (
-    <>
-      <EventCard
-        variant="featured"
-        to={`/events/${featured.id}`}
-        title={featured.title}
-        date={`${featuredDate.date} · ${featuredDate.time}`}
-        venue={featured.venueName}
-        price={featured.priceFrom}
-        art={featured.art}
-        poster={featured.poster}
-      />
-      {rest.length > 0 && (
-        <ul className={styles.list}>
-          {rest.map((event) => (
-            <li key={event.id}>
-              <EventCard
-                to={`/events/${event.id}`}
-                title={event.title}
-                date={formatEventDate(event.startsAt).date}
-                venue={event.venueName}
-                price={event.priceFrom}
-                art={event.art}
-                poster={event.poster}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-    </>
-  )
-}
 
 export function Afisha() {
   const { load, retry } = useLoad(loadEvents)

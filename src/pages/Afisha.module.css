@@ -46,14 +46,6 @@
   scroll-padding: 0 var(--space-20);
   scrollbar-width: none;
 }
-.list {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-top: var(--border) solid var(--line);
-}
 .message {
   display: flex;
   flex-direction: column;

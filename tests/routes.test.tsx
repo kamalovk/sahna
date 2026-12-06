@@ -26,8 +26,9 @@ afterEach(() => {
 
 describe('маршруты из SPEC', () => {
   it.each([
-    ['/login', 'Вход'],
-    ['/login/code', 'Введите код'],
+    ['/login', 'sahna'],
+    ['/search', 'Поиск'],
+    ['/profile', 'Вы не вошли'],
     ['/', 'Что\u00A0идёт на\u00A0этой неделе'],
     ['/events/1/checkout', 'Оформление'],
     ['/tickets', 'Билеты'],
@@ -45,6 +46,11 @@ describe('маршруты из SPEC', () => {
     open('/events/1')
     expect(await screen.findByRole('heading', { level: 1, name: 'Тихий Океан' })).toBeInTheDocument()
     expect(path()).toBe('/events/1')
+  })
+
+  it('/login/code без номера ведёт на ввод номера', () => {
+    open('/login/code')
+    expect(path()).toBe('/login')
   })
 
   it('неизвестный адрес ведёт на афишу', () => {

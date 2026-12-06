@@ -24,7 +24,7 @@ export function BackButton({ className, fallback = '/', disabled, size = 20, clo
       className={className}
       aria-label={close ? t.create.close : t.eventPage.back}
       disabled={disabled}
-      onClick={() => (direct ? navigate(fallback, { replace: true }) : navigate(-1))}
+      onClick={() => (direct ? navigate(fallback, { replace: true, state: { direct: true } }) : navigate(-1))}
     >
       {close ? <CloseIcon size={size} /> : <BackIcon size={size} />}
     </button>

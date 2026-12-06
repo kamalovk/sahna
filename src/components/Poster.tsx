@@ -11,6 +11,8 @@ type Props = {
   src?: string
   /** thumb 64, thumb-sm 56, featured — карточка 200, hero — шапка события 280. */
   size?: 'thumb' | 'thumb-sm' | 'featured' | 'hero'
+  /** false — большой постер без орнамента (он только на афише). */
+  ornament?: boolean
 }
 
 const ink = 'var(--poster-ink)'
@@ -65,15 +67,17 @@ function Artwork({ art, size }: { art: PosterArt; size: NonNullable<Props['size'
 }
 
 /** Большой постер афиши: рисунок события и полоса орнамента поверх, одна для любого события. */
-function Featured({ art, src }: Pick<Props, 'art' | 'src'>) {
+function Featured({ art, src, ornament }: Pick<Props, 'art' | 'src' | 'ornament'>) {
   const patternId = useId()
   return (
     <svg viewBox="0 0 350 200" preserveAspectRatio="xMidYMid slice">
-      <defs>
-        <pattern id={patternId} width="40" height="24" patternUnits="userSpaceOnUse">
-          <path d={HORN} fill="none" stroke={ink} strokeWidth="1.4" strokeLinecap="round" />
-        </pattern>
-      </defs>
+      {ornament && (
+        <defs>
+          <pattern id={patternId} width="40" height="24" patternUnits="userSpaceOnUse">
+            <path d={HORN} fill="none" stroke={ink} strokeWidth="1.4" strokeLinecap="round" />
+          </pattern>
+        </defs>
+      )}
       <rect width="350" height="200" fill={background[art]} />
       {src ? (
         <image href={src} width="350" height="200" preserveAspectRatio="xMidYMid slice" />
@@ -84,17 +88,17 @@ function Featured({ art, src }: Pick<Props, 'art' | 'src'>) {
           <Shapes art={art} />
         </svg>
       )}
-      <rect y="176" width="350" height="24" fill={`url(#${patternId})`} />
+      {ornament && <rect y="176" width="350" height="24" fill={`url(#${patternId})`} />}
     </svg>
   )
 }
 
 /** Декоративный: название события всегда есть рядом текстом. */
-export function Poster({ art, src, size = 'thumb' }: Props) {
+export function Poster({ art, src, size = 'thumb', ornament = true }: Props) {
   return (
     <div className={cx(styles.poster, styles[size])} aria-hidden="true">
       {size === 'featured' ? (
-        <Featured art={art} src={src} />
+        <Featured art={art} src={src} ornament={ornament} />
       ) : src ? (
         <img src={src} alt="" />
       ) : (

@@ -15,13 +15,14 @@ type Props = {
   poster?: string
   /** featured — большая карточка с ценой «от X ₸», row — строка списка. */
   variant?: 'featured' | 'row'
+  ornament?: boolean
 }
 
-export function EventCard({ to, title, date, venue, price, art, poster, variant = 'row' }: Props) {
+export function EventCard({ to, title, date, venue, price, art, poster, variant = 'row', ornament }: Props) {
   if (variant === 'featured') {
     return (
       <Link to={to} className={styles.featured}>
-        <Poster art={art} src={poster} size="featured" />
+        <Poster art={art} src={poster} size="featured" ornament={ornament} />
         <span className={styles.footer}>
           <span className={styles.info}>
             <span className={styles.date}>{date}</span>

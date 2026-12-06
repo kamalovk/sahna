@@ -1,0 +1,115 @@
+.page {
+  gap: var(--space-24);
+}
+.field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  height: var(--h-field);
+  padding: 0 var(--space-16);
+  background: var(--surface);
+  border: var(--border-strong) solid var(--line);
+  border-radius: var(--radius-field);
+}
+.field:focus-within {
+  border-color: var(--active-bg);
+}
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: var(--fs-input);
+}
+.input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+.heading {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-13);
+  font-weight: var(--fw-semibold);
+}
+.recent {
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.recentRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: var(--h-button-text);
+}
+.recentQuery,
+.remove {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.recentQuery {
+  flex: 1;
+  min-width: 0;
+  gap: var(--space-12);
+  overflow-wrap: anywhere;
+  text-align: left;
+  font-size: var(--fs-16);
+  font-weight: var(--fw-semibold);
+}
+.recentQuery svg,
+.remove {
+  flex: none;
+  color: var(--muted);
+}
+.remove {
+  justify-content: center;
+  width: var(--tap);
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-12);
+}
+.tile {
+  display: flex;
+  align-items: flex-end;
+  height: var(--h-tile);
+  padding: var(--space-16);
+  border: var(--border) solid transparent;
+  border-radius: var(--radius-card);
+  color: var(--poster-ink);
+  font-size: var(--fs-18);
+  font-weight: var(--fw-heavy);
+  letter-spacing: var(--ls-snug);
+}
+.music {
+  background: var(--poster-lime);
+}
+.clubs {
+  background: var(--poster-lilac);
+}
+.standup {
+  background: var(--poster-peach);
+}
+.theatre {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--text);
+}
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-20);
+}
