@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useLocation, useNavigate, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { getEvent, type EventDetails } from '../api/events'
+import { BackButton } from '../components/BackButton'
 import { Button, ButtonLink } from '../components/Button'
 import { Tag } from '../components/Chip'
 import { cx } from '../components/cx'
-import { BackIcon, CalendarIcon, PinIcon, RefundIcon, ShareIcon } from '../components/icons'
+import { CalendarIcon, PinIcon, RefundIcon, ShareIcon } from '../components/icons'
 import { Poster } from '../components/Poster'
 import { t } from '../i18n'
+import { isPast } from '../lib/filterEvents'
 import { formatEventDateLong, formatMoney } from '../lib/format'
 import { useLoad } from '../lib/useLoad'
 import { appUrl, copyText, share } from '../platform/share'
@@ -14,22 +16,6 @@ import styles from './Event.module.css'
 
 const s = t.eventPage
 const NOTICE_MS = 3000
-
-function BackButton({ floating }: { floating?: boolean }) {
-  const navigate = useNavigate()
-  // key === 'default' — экран открыт по прямой ссылке, внутри приложения возвращаться некуда.
-  const direct = useLocation().key === 'default'
-  return (
-    <button
-      type="button"
-      className={cx(styles.round, floating ? styles.back : styles.backPlain)}
-      aria-label={s.back}
-      onClick={() => (direct ? navigate('/', { replace: true }) : navigate(-1))}
-    >
-      <BackIcon size={20} />
-    </button>
-  )
-}
 
 function EventView({ event }: { event: EventDetails }) {
   const [notice, setNotice] = useState('')
@@ -64,7 +50,7 @@ function EventView({ event }: { event: EventDetails }) {
       <main className={styles.main}>
         <div className={styles.hero}>
           <Poster art={event.art} size="hero" />
-          <BackButton floating />
+          <BackButton className={cx(styles.round, styles.back)} />
           <button
             type="button"
             className={cx(styles.round, styles.share)}
@@ -126,13 +112,19 @@ function EventView({ event }: { event: EventDetails }) {
       </main>
 
       <div className={styles.bar}>
-        <div className={styles.factText}>
-          <span className={styles.price}>{formatMoney(event.priceFrom)}</span>
-          <span className={styles.fees}>{s.feesIncluded}</span>
-        </div>
-        <ButtonLink to={`/events/${event.id}/checkout`} className={styles.buy}>
-          {s.buy}
-        </ButtonLink>
+        {isPast(event) ? (
+          <p className={styles.past}>{t.checkout.pastTitle}</p>
+        ) : (
+          <>
+            <div className={styles.factText}>
+              <span className={styles.price}>{formatMoney(event.priceFrom)}</span>
+              <span className={styles.fees}>{s.feesIncluded}</span>
+            </div>
+            <ButtonLink to={`/events/${event.id}/checkout`} className={styles.buy}>
+              {s.buy}
+            </ButtonLink>
+          </>
+        )}
       </div>
     </>
   )
@@ -150,7 +142,7 @@ function EventScreen({ id }: { id: string }) {
 
   return (
     <main className={styles.state}>
-      <BackButton />
+      <BackButton className={cx(styles.round, styles.backPlain)} />
       <div role="status">
         {load.status === 'loading' && <p className={styles.muted}>{t.afisha.loading}</p>}
       </div>

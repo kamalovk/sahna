@@ -1,0 +1,28 @@
+import { useLocation, useNavigate } from 'react-router'
+import { t } from '../i18n'
+import { BackIcon } from './icons'
+
+type Props = {
+  className: string
+  /** Куда идти, если экран открыт по прямой ссылке. */
+  fallback?: string
+  disabled?: boolean
+  size?: number
+}
+
+export function BackButton({ className, fallback = '/', disabled, size = 20 }: Props) {
+  const navigate = useNavigate()
+  // key === 'default' — внутри приложения возвращаться некуда.
+  const direct = useLocation().key === 'default'
+  return (
+    <button
+      type="button"
+      className={className}
+      aria-label={t.eventPage.back}
+      disabled={disabled}
+      onClick={() => (direct ? navigate(fallback, { replace: true }) : navigate(-1))}
+    >
+      <BackIcon size={size} />
+    </button>
+  )
+}

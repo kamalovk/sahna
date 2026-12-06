@@ -1,5 +1,8 @@
 .stub {
+  flex: 1;
   padding: var(--space-20);
+}
+.bare {
   padding-bottom: calc(var(--space-20) + var(--safe-bottom));
 }
 .title {

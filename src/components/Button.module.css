@@ -10,7 +10,9 @@
   font-family: var(--font);
   font-weight: var(--fw-bold);
 }
-.button:disabled {
+.button:disabled,
+.button[aria-disabled='true'] {
+  cursor: default;
   opacity: var(--opacity-disabled);
 }
 .primary {

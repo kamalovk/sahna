@@ -8,7 +8,7 @@ import { Input } from '../components/Input'
 import { Logo } from '../components/Logo'
 import { TabBar } from '../components/TabBar'
 import { t } from '../i18n'
-import { filterEvents } from '../lib/filterEvents'
+import { filterEvents, isPast } from '../lib/filterEvents'
 import { formatEventDate } from '../lib/format'
 import { useLoad } from '../lib/useLoad'
 import styles from './Afisha.module.css'
@@ -59,8 +59,10 @@ export function Afisha() {
   const [category, setCategory] = useState<Category | 'all'>('all')
   const s = t.afisha
 
-  const found = load.status === 'ready' ? filterEvents(load.data, category, query) : []
-  const isEmpty = load.status === 'ready' && found.length === 0
+  const upcoming = load.status === 'ready' ? load.data.filter((event) => !isPast(event)) : []
+  const found = filterEvents(upcoming, category, query)
+  const noEvents = load.status === 'ready' && upcoming.length === 0
+  const isEmpty = !noEvents && load.status === 'ready' && found.length === 0
   const reset = () => {
     setQuery('')
     setCategory('all')
@@ -113,6 +115,7 @@ export function Afisha() {
         {/* Область статуса всегда в DOM, иначе скринридер не объявит изменения. */}
         <div role="status" className={styles.status}>
           {load.status === 'loading' && <p className={styles.messageText}>{s.loading}</p>}
+          {noEvents && <p className={styles.messageText}>{s.noEvents}</p>}
           {isEmpty && (
             <>
               <h2 className={styles.messageTitle}>{s.emptyTitle}</h2>

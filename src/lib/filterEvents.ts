@@ -10,6 +10,10 @@ const normalize = (value: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim()
 
+/** Начавшееся событие считается прошедшим. */
+export const isPast = (event: Pick<EventSummary, 'startsAt'>) =>
+  Date.parse(event.startsAt) <= Date.now()
+
 /** Фильтр по категории и подстроке в названии или площадке; результат по дате начала. */
 export function filterEvents(events: EventSummary[], category: Category | 'all', query: string) {
   const needle = normalize(query)

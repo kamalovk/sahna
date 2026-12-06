@@ -2,13 +2,13 @@ import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import { t } from './i18n'
 import { Afisha } from './pages/Afisha'
+import { Checkout } from './pages/Checkout'
 import { EventPage } from './pages/Event'
 import { Stub } from './pages/Stub'
 
 const screens = [
   ['/login', t.screens.login],
   ['/login/code', t.screens.loginCode],
-  ['/events/:id/checkout', t.screens.checkout],
   ['/tickets', t.screens.tickets],
   ['/tickets/:id', t.screens.ticket],
   ['/tickets/:id/return', t.screens.returnTicket],
@@ -26,8 +26,9 @@ export function App() {
     <Routes>
       <Route path="/" element={<Afisha />} />
       <Route path="/events/:id" element={<EventPage />} />
+      <Route path="/events/:id/checkout" element={<Checkout />} />
       {screens.map(([path, title]) => (
-        <Route key={path} path={path} element={<Stub title={title} />} />
+        <Route key={path} path={path} element={<Stub title={title} tabs={path === '/tickets'} />} />
       ))}
       {DevKit && (
         <Route
