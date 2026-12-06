@@ -8,6 +8,7 @@ import { t } from '../i18n'
 import { formatEventDate } from '../lib/format'
 import { groupTickets, type TicketGroup } from '../lib/groupTickets'
 import { useLoad } from '../lib/useLoad'
+import { useStarted } from '../lib/useStarted'
 import styles from './Tickets.module.css'
 
 const s = t.tickets
@@ -17,13 +18,18 @@ type Tab = (typeof tabs)[number]
 const loadTickets = () => getTickets()
 
 function TicketCard({ group, past }: { group: TicketGroup; past: boolean }) {
-  const { event, tickets, started } = group
+  const { event, tickets } = group
+  const [started] = useStarted(event.startsAt)
   const start = formatEventDate(event.startsAt)
   const typeName = tickets[0].typeName
   const first = `/tickets/${tickets[0].id}`
-  const listed = tickets.filter((ticket) => ticket.status === 'listed_for_return').length
+  const listed = started
+    ? 0
+    : tickets.filter((ticket) => ticket.status === 'listed_for_return').length
   // Вернуть из списка предлагаем первый ещё не выставленный; конкретный выбирают на билете.
-  const returnable = event.noRefund ? undefined : tickets.find((ticket) => ticket.status === 'active')
+  const returnable = event.noRefund
+    ? undefined
+    : tickets.find((ticket) => ticket.status === 'active' && ticket.price !== undefined)
 
   return (
     <li className={styles.card}>

@@ -79,6 +79,16 @@ export function saveDraft(draft: Draft): boolean {
   return saved
 }
 
+// Картинка обрабатывается не мгновенно: результат принимается, только если за это время
+// не выбрали другую, не убрали постер и не опубликовали черновик.
+let posterTicket = 0
+
+/** Начинает выбор постера; возвращённая функция говорит, актуален ли он ещё. */
+export function claimPoster() {
+  const ticket = ++posterTicket
+  return () => ticket === posterTicket
+}
+
 function clearDraft() {
   unsaved = null
   storage.remove(KEY)
@@ -93,6 +103,12 @@ export const today = () => new Date(Date.now() + OFFSET_MS).toISOString().slice(
 
 const startsAt = ({ date, time }: Draft) => `${date}T${time}:00${OFFSET}`
 
+/** false и для несуществующих дат вроде 31 февраля. */
+function isDate(date: string) {
+  const parsed = new Date(`${date}T00:00:00Z`)
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date
+}
+
 export type DraftErrors = Partial<Record<'title' | 'date' | 'time' | 'venue', string>>
 
 export function validateDraft(draft: Draft): DraftErrors {
@@ -100,7 +116,7 @@ export function validateDraft(draft: Draft): DraftErrors {
   const errors: DraftErrors = {}
   if (!draft.title.trim()) errors.title = e.title
   if (!draft.venue.trim()) errors.venue = e.venue
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.date)) errors.date = e.date
+  if (!isDate(draft.date)) errors.date = e.date
   else if (draft.date < today()) errors.date = e.pastDate
   if (!/^\d{2}:\d{2}$/.test(draft.time)) errors.time = e.time
   else if (!errors.date) {
@@ -122,6 +138,8 @@ const looks: Record<EventType, { categories: Category[]; art: EventSummary['art'
 export function publishDraft(draft: Draft): string | null {
   if (Object.keys(validateDraft(draft)).length > 0) return null
   const id = `u${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+  // Сначала освобождаем место черновика: постеру не нужно помещаться дважды.
+  storage.remove(KEY)
   const added = addPublishedEvent({
     id,
     title: draft.title.trim(),
@@ -136,7 +154,11 @@ export function publishDraft(draft: Draft): string | null {
     noAccountLimit: !draft.limit || undefined,
     noRefund: !draft.refund || undefined,
   })
-  if (!added) return null
+  if (!added) {
+    saveDraft(draft)
+    return null
+  }
+  claimPoster()
   clearDraft()
   return id
 }

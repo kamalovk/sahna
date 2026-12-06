@@ -5,14 +5,22 @@ import { BackButton } from '../components/BackButton'
 import { Button, ButtonLink } from '../components/Button'
 import { Poster } from '../components/Poster'
 import { t } from '../i18n'
-import { isPast } from '../lib/filterEvents'
 import { formatEventDate, formatMoney } from '../lib/format'
 import { useLoad } from '../lib/useLoad'
+import { useStarted } from '../lib/useStarted'
 import styles from './ReturnTicket.module.css'
 
 const s = t.returnPage
 
-function ReturnForm({ ticket, siblings }: { ticket: Ticket & { price: number }; siblings: Ticket[] }) {
+function ReturnForm({
+  ticket,
+  siblings,
+  onRefused,
+}: {
+  ticket: Ticket & { price: number }
+  siblings: Ticket[]
+  onRefused: () => void
+}) {
   const { event } = ticket
   const navigate = useNavigate()
   const [failed, setFailed] = useState(false)
@@ -30,6 +38,7 @@ function ReturnForm({ ticket, siblings }: { ticket: Ticket & { price: number }; 
     } catch {
       busy.current = false
       setFailed(true)
+      onRefused()
     }
   }
 
@@ -91,12 +100,13 @@ function ReturnScreen({ id }: { id: string }) {
 
   const found = load.status === 'ready' ? load.data : null
   const ticket = found?.ticket
+  const [started, checkStarted] = useStarted(ticket?.event.startsAt)
   const blocked =
     load.status !== 'ready'
       ? null
       : !ticket
         ? t.ticket.notFound
-        : isPast(ticket.event)
+        : started
           ? s.started
           : ticket.status === 'listed_for_return'
             ? s.alreadyListed
@@ -123,7 +133,7 @@ function ReturnScreen({ id }: { id: string }) {
         </div>
       )}
       {blocked && (
-        <div className={styles.message}>
+        <div role={blocked === s.started ? 'alert' : undefined} className={styles.message}>
           <h2 className={styles.name}>{blocked}</h2>
           <ButtonLink to={ticket ? `/tickets/${ticket.id}` : '/tickets'} size="sm">
             {ticket ? s.toTicket : t.checkout.toTickets}
@@ -131,7 +141,11 @@ function ReturnScreen({ id }: { id: string }) {
         </div>
       )}
       {!blocked && found && ticket?.price !== undefined && (
-        <ReturnForm ticket={{ ...ticket, price: ticket.price }} siblings={found.siblings} />
+        <ReturnForm
+          ticket={{ ...ticket, price: ticket.price }}
+          siblings={found.siblings}
+          onRefused={checkStarted}
+        />
       )}
     </main>
   )

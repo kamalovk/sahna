@@ -1,5 +1,7 @@
 const MAX_SIDE = 960
-const QUALITY = 0.8
+/** Качество понижается, пока картинка не уложится в MAX_LENGTH символов. */
+const QUALITIES = [0.7, 0.55, 0.4, 0.25]
+const MAX_LENGTH = 120_000
 
 /** Уменьшает выбранную картинку и отдаёт её как JPEG data URL, чтобы поместилась в хранилище. */
 export async function shrinkImage(file: Blob): Promise<string> {
@@ -9,17 +11,25 @@ export async function shrinkImage(file: Blob): Promise<string> {
     const image = new Image()
     image.src = url
     await image.decode()
-    const scale = Math.min(1, MAX_SIDE / Math.max(image.naturalWidth, image.naturalHeight))
+    // SVG без width и height не имеет своих размеров: рисуем в квадрат.
+    const width = image.naturalWidth || MAX_SIDE
+    const height = image.naturalHeight || MAX_SIDE
+    const scale = Math.min(1, MAX_SIDE / Math.max(width, height))
     const canvas = document.createElement('canvas')
-    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale))
-    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
+    canvas.width = Math.max(1, Math.round(width * scale))
+    canvas.height = Math.max(1, Math.round(height * scale))
     const context = canvas.getContext('2d')
     if (!context) throw new Error('Нет canvas')
     // В JPEG нет прозрачности: без подложки прозрачные места стали бы чёрными.
     context.fillStyle = 'white'
     context.fillRect(0, 0, canvas.width, canvas.height)
     context.drawImage(image, 0, 0, canvas.width, canvas.height)
-    return canvas.toDataURL('image/jpeg', QUALITY)
+    let result = ''
+    for (const quality of QUALITIES) {
+      result = canvas.toDataURL('image/jpeg', quality)
+      if (result.length <= MAX_LENGTH) break
+    }
+    return result
   } finally {
     URL.revokeObjectURL(url)
   }

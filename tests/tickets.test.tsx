@@ -19,7 +19,12 @@ const event = (id = '1', title = 'Тихий Океан', startsAt = START) => (
   venueName: 'Клуб «Полюс»',
   art: 'rings',
 })
-const order = (id: string, quantity = 1, ev = event()) => ({ id, quantity, event: ev })
+const order = (id: string, quantity = 1, ev = event()) => ({
+  id,
+  quantity,
+  total: 6000 * quantity,
+  event: ev,
+})
 const seed = (...records: unknown[]) => localStorage.setItem(KEY, JSON.stringify(records))
 const at = (offset: number) => vi.setSystemTime(new Date(Date.parse(START) + offset))
 

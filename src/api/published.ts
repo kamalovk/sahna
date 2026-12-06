@@ -4,16 +4,38 @@ import type { EventDetails } from './types'
 
 const KEY = 'sahna.events'
 
-function readStored(): unknown[] {
+// Нечитаемое содержимое не перезаписываем: новые события тогда идут во второй ключ.
+const SPARE_KEY = `${KEY}.spare`
+
+/** null — в ключе лежит что-то нечитаемое. */
+function readStored(key: string): unknown[] | null {
   try {
-    const value: unknown = JSON.parse(storage.get(KEY) ?? '[]')
-    return Array.isArray(value) ? value : []
+    const value: unknown = JSON.parse(storage.get(key) ?? '[]')
+    return Array.isArray(value) ? value : null
   } catch {
-    return []
+    return null
   }
 }
 
 export type PublishedEvent = Omit<EventDetails, 'city' | 'address'>
+
+const isPositive = (value: unknown) => Number.isInteger(value) && (value as number) > 0
+const optionalText = (value: unknown) => (typeof value === 'string' ? value : undefined)
+
+/** Битые необязательные поля отбрасываются, а само событие остаётся. */
+function clean(event: PublishedEvent): PublishedEvent {
+  const doorsAt = optionalText(event.doorsAt)
+  const poster = optionalText(event.poster)
+  return {
+    ...event,
+    genre: optionalText(event.genre),
+    description: optionalText(event.description),
+    ticketType: optionalText(event.ticketType),
+    doorsAt: doorsAt && !Number.isNaN(Date.parse(doorsAt)) ? doorsAt : undefined,
+    poster: poster?.startsWith('data:image/') ? poster : undefined,
+    ageLimit: Number.isInteger(event.ageLimit) ? event.ageLimit : undefined,
+  }
+}
 
 function isPublished(value: unknown): value is PublishedEvent {
   if (typeof value !== 'object' || value === null) return false
@@ -24,15 +46,21 @@ function isPublished(value: unknown): value is PublishedEvent {
     typeof event.venueName === 'string' &&
     typeof event.startsAt === 'string' &&
     !Number.isNaN(Date.parse(event.startsAt)) &&
-    Number.isInteger(event.priceFrom) &&
-    Number.isInteger(event.quantity) &&
+    isPositive(event.priceFrom) &&
+    isPositive(event.quantity) &&
     Array.isArray(event.categories) &&
     ['rings', 'triangle', 'circles'].includes(event.art as string)
   )
 }
 
-export const getPublishedEvents = (): PublishedEvent[] => readStored().filter(isPublished)
+export const getPublishedEvents = (): PublishedEvent[] =>
+  [KEY, SPARE_KEY]
+    .flatMap((key) => readStored(key) ?? [])
+    .filter(isPublished)
+    .map(clean)
 
 /** false — записать не удалось, событие не опубликовано. */
-export const addPublishedEvent = (event: PublishedEvent): boolean =>
-  storage.set(KEY, JSON.stringify([...readStored(), event]))
+export function addPublishedEvent(event: PublishedEvent): boolean {
+  const key = readStored(KEY) ? KEY : SPARE_KEY
+  return storage.set(key, JSON.stringify([...(readStored(key) ?? []), event]))
+}

@@ -1,6 +1,6 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
-import { useLocation, useNavigate } from 'react-router'
-import { eventTypes, today, validateDraft } from '../api/drafts'
+import { Navigate, useLocation, useNavigate } from 'react-router'
+import { claimPoster, eventTypes, today, validateDraft } from '../api/drafts'
 import { BackButton } from '../components/BackButton'
 import { Button } from '../components/Button'
 import { Chip } from '../components/Chip'
@@ -11,18 +11,21 @@ import { shrinkImage } from '../platform/image'
 import styles from './Create.module.css'
 import { CreateHeader, Progress } from './CreateParts'
 import { useDraft } from './useDraft'
+import { useLeftAfterPublish } from './useLeftAfterPublish'
 
 const s = t.create
 
 export function CreateEvent() {
+  return useLeftAfterPublish() ? <Navigate to="/" replace /> : <EventForm />
+}
+
+function EventForm() {
   const { draft, update, saved } = useDraft()
   const navigate = useNavigate()
   // Сюда возвращает «Опубликовать», если поля не заполнены или дата прошла.
   const [checked, setChecked] = useState<boolean>(useLocation().state?.check === true)
   const [poster, setPoster] = useState<'idle' | 'busy' | 'failed'>('idle')
   const file = useRef<HTMLInputElement>(null)
-  // Учитывается только последний выбор.
-  const pick = useRef(0)
   const errors = checked ? validateDraft(draft) : {}
 
   const onFile = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -30,20 +33,20 @@ export function CreateEvent() {
     // Чтобы тот же файл можно было выбрать повторно.
     event.target.value = ''
     if (!chosen) return
-    const current = ++pick.current
+    const isCurrent = claimPoster()
     setPoster('busy')
     try {
       const image = await shrinkImage(chosen)
-      if (current !== pick.current) return
+      if (!isCurrent()) return
       update({ poster: image })
       setPoster('idle')
     } catch {
-      if (current === pick.current) setPoster('failed')
+      if (isCurrent()) setPoster('failed')
     }
   }
 
   const removePoster = () => {
-    pick.current++
+    claimPoster()
     setPoster('idle')
     update({ poster: undefined })
   }

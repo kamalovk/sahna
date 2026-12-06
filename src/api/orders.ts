@@ -21,12 +21,8 @@ export type Order = {
 const KEY = 'sahna.orders'
 const MOCK_DELAY_MS = 400
 
-// Запасная копия на случай, когда хранилище недоступно.
-let unsaved: unknown[] | null = null
-
 /** Всё, что лежит в хранилище, как есть: чужие и битые записи не теряются при дозаписи. */
 function readStored(): unknown[] {
-  if (unsaved) return unsaved
   try {
     const value: unknown = JSON.parse(storage.get(KEY) ?? '[]')
     return Array.isArray(value) ? value : []
@@ -130,7 +126,9 @@ async function placeOrder({ eventId, quantity, paymentMethod }: OrderInput): Pro
       ...(event.noRefund && { noRefund: true }),
     },
   }
-  const orders = [...readStored(), order]
-  unsaved = storage.set(KEY, JSON.stringify(orders)) ? null : orders
+  // Незаписанный заказ пропал бы вместе с билетами: такая оплата не считается успешной.
+  if (!storage.set(KEY, JSON.stringify([...readStored(), order]))) {
+    throw new Error('Не удалось сохранить заказ')
+  }
   return order
 }

@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Navigate, useNavigate } from 'react-router'
 import { COMMISSION_RATE } from '../api/commission'
 import {
+  loadDraft,
   PRICE_STEP,
   publishDraft,
   QUANTITY_STEP,
@@ -18,11 +19,16 @@ import { formatMoney, formatNumber } from '../lib/format'
 import styles from './Create.module.css'
 import { CreateHeader, Progress } from './CreateParts'
 import { useDraft } from './useDraft'
+import { leaveCreation, useLeftAfterPublish } from './useLeftAfterPublish'
 
 const s = t.create
 const percent = (COMMISSION_RATE * 100).toLocaleString('ru', { maximumFractionDigits: 2 })
 
 export function CreateTickets() {
+  return useLeftAfterPublish() ? <Navigate to="/" replace /> : <TicketsForm />
+}
+
+function TicketsForm() {
   const { draft, update, saved } = useDraft()
   const navigate = useNavigate()
   const [failed, setFailed] = useState('')
@@ -30,19 +36,22 @@ export function CreateTickets() {
   const published = useRef(false)
 
   const keep = () => {
-    if (saveDraft(draft)) navigate('/')
+    if (saveDraft(loadDraft())) navigate('/')
     else setFailed(s.draftFailed)
   }
 
   const publish = () => {
     if (published.current) return
-    if (Object.keys(validateDraft(draft)).length > 0) {
-      navigate('/create', { state: { check: true } })
+    const current = loadDraft()
+    if (Object.keys(validateDraft(current)).length > 0) {
+      // replace и direct: крестик на шаге 1 выходит из создания, а не возвращает сюда.
+      navigate('/create', { replace: true, state: { check: true, direct: true } })
       return
     }
-    const id = publishDraft(draft)
+    const id = publishDraft(current)
     if (!id) return setFailed(s.publishFailed)
     published.current = true
+    leaveCreation()
     // direct: «назад» с нового события ведёт на афишу, а не в пустую форму.
     navigate(`/events/${id}`, { replace: true, state: { direct: true } })
   }

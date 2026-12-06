@@ -1,11 +1,17 @@
 import qrcode from 'qrcode-generator'
+import { t } from '../i18n'
 import styles from './QrCode.module.css'
 
 /** Настоящий QR-код, рисуется на устройстве. Всегда тёмный на белом, в обеих темах. */
 export function QrCode({ value, label }: { value: string; label: string }) {
   const qr = qrcode(0, 'M')
-  qr.addData(value)
-  qr.make()
+  try {
+    qr.addData(value)
+    qr.make()
+  } catch {
+    // Значение не помещается в QR (повреждённые данные): сообщение вместо падения экрана.
+    return <p role="alert">{t.ticket.qrFailed}</p>
+  }
   const size = qr.getModuleCount()
   let path = ''
   for (let row = 0; row < size; row++) {

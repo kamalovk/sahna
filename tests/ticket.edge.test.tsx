@@ -1,5 +1,4 @@
 // Граничные случаи экранов билета и возврата.
-// it.fails — известный дефект: тест описывает ожидаемое поведение и «позеленеет наоборот» после исправления.
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { StrictMode } from 'react'
@@ -77,12 +76,41 @@ describe('переключение', () => {
     expect(button('Следующий билет')).toBeDisabled()
   })
 
-  it.fails('фокус остаётся на карточке после переключения', async () => {
+  it('фокус остаётся на карточке после переключения', async () => {
     store(order({ quantity: 3, total: 18000 }))
     const user = open('/tickets/a-1')
     await user.click(await screen.findByRole('button', { name: 'Следующий билет' }))
     await screen.findByText('2 из 3')
     expect(button('Следующий билет')).toHaveFocus()
+  })
+})
+
+describe('при открытом экране', () => {
+  it('на крайнем билете фокус переходит на соседнюю стрелку, карточка не перемонтируется', async () => {
+    store(order())
+    const user = open('/tickets/a-1')
+    const next = await screen.findByRole('button', { name: 'Следующий билет' })
+    const card = screen.getByRole('article')
+    await user.click(next)
+    expect(screen.queryByText('Загрузка…')).not.toBeInTheDocument()
+    expect(screen.getByRole('article')).toBe(card)
+    expect(button('Предыдущий билет')).toHaveFocus()
+  })
+
+  it.each([
+    ['/tickets/a-1', 'В листе ожидания'],
+    ['/tickets', 'В листе ожидания: 1'],
+    ['/tickets/a-2/return', 'Вы получите'],
+  ])('%s: после начала надпись пропадает сама', async (route, text) => {
+    vi.useFakeTimers({ now: Date.parse(START) - 5_000 })
+    store(order())
+    await returnTicket('a-1')
+    open(route)
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    expect(screen.getByText(text)).toBeInTheDocument()
+    await act(() => vi.advanceTimersByTimeAsync(5_500))
+    expect(screen.queryByText(text)).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /^Вернуть билет/ })).not.toBeInTheDocument()
   })
 })
 
@@ -130,7 +158,7 @@ describe('возврат', () => {
     expect((await api.getTickets())[0].status).toBe('listed_for_return')
   })
 
-  it.fails('начало наступило на открытом экране: объясняется причина', async () => {
+  it('начало наступило на открытом экране: объясняется причина', async () => {
     store(order())
     const user = open('/tickets/a-1/return')
     await screen.findByText('Вы получите')
@@ -163,15 +191,15 @@ describe('битые данные', () => {
     await expect(returnTicket('a-1')).rejects.toThrow()
   })
 
-  it.fails('без суммы список не предлагает возврат', async () => {
+  it('без суммы список не предлагает возврат', async () => {
     store(order({ total: undefined }))
     open('/tickets')
     await screen.findByRole('link', { name: /^Открыть/ })
     expect(screen.queryByRole('link', { name: /^Вернуть билет/ })).not.toBeInTheDocument()
   })
 
-  // В приложении то же значение приходит из id заказа; границы ошибок нет, поэтому гаснет весь экран.
-  it.fails('слишком длинное значение не роняет QR', () => {
+  // В приложении то же значение приходит из id заказа.
+  it('слишком длинное значение не роняет QR', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     expect(() => render(<QrCode value={'x'.repeat(3000)} label="QR" />)).not.toThrow()
   })

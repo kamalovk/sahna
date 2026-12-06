@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
-import { getTicket, type Ticket } from '../api/tickets'
+import { getTickets, type Ticket } from '../api/tickets'
 import { BackButton } from '../components/BackButton'
 import { Button, ButtonLink } from '../components/Button'
 import { BackIcon, NextIcon } from '../components/icons'
@@ -8,13 +8,15 @@ import { Poster } from '../components/Poster'
 import { QrCode } from '../components/QrCode'
 import { TabBar } from '../components/TabBar'
 import { t } from '../i18n'
-import { isPast } from '../lib/filterEvents'
 import { formatEventDate } from '../lib/format'
 import { totp, totpStep } from '../lib/totp'
 import { useLoad } from '../lib/useLoad'
+import { useStarted } from '../lib/useStarted'
 import styles from './Ticket.module.css'
 
 const s = t.ticket
+
+const loadTickets = () => getTickets()
 
 /** Код меняется каждые 15 секунд; сеть не нужна. */
 function useTicketCode({ id, secret }: Ticket) {
@@ -33,14 +35,28 @@ function TicketView({ ticket, siblings }: { ticket: Ticket; siblings: Ticket[] }
   const navigate = useNavigate()
   const location = useLocation()
   const index = siblings.findIndex((item) => item.id === ticket.id)
-  const listed = ticket.status === 'listed_for_return'
+  const [started] = useStarted(event.startsAt)
+  // После начала билет из листа ожидания остаётся обычным.
+  const listed = !started && ticket.status === 'listed_for_return'
+  const previous = useRef<HTMLButtonElement>(null)
+  const next = useRef<HTMLButtonElement>(null)
+  const pressed = useRef(0)
 
-  const show = (offset: number) =>
+  // На крайнем билете нажатая стрелка гаснет: фокус переходит на соседнюю.
+  useLayoutEffect(() => {
+    if (pressed.current > 0 && next.current?.disabled) previous.current?.focus()
+    if (pressed.current < 0 && previous.current?.disabled) next.current?.focus()
+    pressed.current = 0
+  }, [index])
+
+  const show = (offset: number) => {
+    pressed.current = offset
     // Замена записи: «назад» ведёт к списку, а не перебирает билеты.
     navigate(`/tickets/${siblings[index + offset].id}`, {
       replace: true,
       state: location.key === 'default' ? { direct: true } : location.state,
     })
+  }
 
   return (
     <>
@@ -79,6 +95,7 @@ function TicketView({ ticket, siblings }: { ticket: Ticket; siblings: Ticket[] }
           <div className={styles.position}>
             {siblings.length > 1 && (
               <button
+                ref={previous}
                 type="button"
                 className={styles.arrow}
                 aria-label={s.previous}
@@ -94,6 +111,7 @@ function TicketView({ ticket, siblings }: { ticket: Ticket; siblings: Ticket[] }
             </div>
             {siblings.length > 1 && (
               <button
+                ref={next}
                 type="button"
                 className={styles.arrow}
                 aria-label={s.next}
@@ -112,7 +130,7 @@ function TicketView({ ticket, siblings }: { ticket: Ticket; siblings: Ticket[] }
         <Button variant="outline" size="md" disabled>
           {s.transfer}
         </Button>
-        {listed || isPast(event) || event.noRefund || ticket.price === undefined ? (
+        {listed || started || event.noRefund || ticket.price === undefined ? (
           <Button variant="outline" size="md" disabled>
             {t.tickets.giveBack}
           </Button>
@@ -128,7 +146,10 @@ function TicketView({ ticket, siblings }: { ticket: Ticket; siblings: Ticket[] }
 
 export function TicketPage() {
   const { id = '' } = useParams()
-  const { load, retry } = useLoad(useCallback(() => getTicket(id), [id]))
+  // Все билеты разом: переключение не перезагружает экран и не сбрасывает фокус.
+  const { load, retry } = useLoad(loadTickets)
+  const tickets = load.status === 'ready' ? load.data : []
+  const ticket = tickets.find((item) => item.id === id)
 
   useEffect(() => {
     document.documentElement.scrollTop = 0
@@ -154,8 +175,11 @@ export function TicketPage() {
           </div>
         )}
         {load.status === 'ready' &&
-          (load.data ? (
-            <TicketView {...load.data} />
+          (ticket ? (
+            <TicketView
+              ticket={ticket}
+              siblings={tickets.filter((item) => item.event.id === ticket.event.id)}
+            />
           ) : (
             <div className={styles.message}>
               <h2 className={styles.name}>{s.notFound}</h2>

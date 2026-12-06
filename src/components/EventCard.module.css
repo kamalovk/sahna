@@ -23,6 +23,8 @@
 .info {
   flex: 1;
   min-width: 0;
+  /* Длинное слово в названии не должно распирать карточку. */
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
