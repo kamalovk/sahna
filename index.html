@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Значения до загрузки CSS; дальше src/theme берёт их из токена --bg. -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F4F0" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111110" />
+    <title>Sahna</title>
+    <script>
+      // Ручная тема до первой отрисовки, чтобы не мигало.
+      try {
+        var theme = localStorage.getItem('sahna.theme')
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,37 @@
+.stepper {
+  display: flex;
+  align-items: center;
+}
+.count {
+  gap: var(--space-14);
+}
+.amount {
+  gap: var(--space-8);
+}
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: var(--border) solid var(--outline);
+  border-radius: var(--radius-full);
+  background: var(--bg);
+}
+.button[aria-disabled='true'] {
+  cursor: default;
+  opacity: var(--opacity-disabled);
+}
+.value {
+  text-align: center;
+  font-weight: var(--fw-heavy);
+}
+.count .value {
+  min-width: var(--stepper-count-w);
+  font-size: var(--fs-20);
+}
+.amount .value {
+  min-width: var(--stepper-amount-w);
+  font-size: var(--fs-17);
+}

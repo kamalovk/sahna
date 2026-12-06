@@ -1,0 +1,28 @@
+.poster {
+  flex: none;
+  overflow: hidden;
+}
+.poster svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.thumb {
+  width: var(--poster-thumb);
+  height: var(--poster-thumb);
+  border-radius: var(--radius-field);
+}
+.thumb-sm {
+  width: var(--poster-thumb-sm);
+  height: var(--poster-thumb-sm);
+  border-radius: var(--radius-thumb-sm);
+}
+.featured {
+  width: 100%;
+  height: var(--poster-featured-h);
+  border-radius: var(--radius-card);
+}
+.hero {
+  width: 100%;
+  height: var(--poster-hero-h);
+}

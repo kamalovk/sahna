@@ -1,0 +1,17 @@
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+.mark {
+  fill: var(--logo-mark);
+}
+.perforation {
+  fill: none;
+  stroke: var(--logo-perforation);
+}
+.word {
+  font-size: var(--fs-24);
+  font-weight: var(--fw-heavy);
+  letter-spacing: var(--ls-tightest);
+}

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Sahna — Возврат билета</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #111110; color: #F5F4F0; font-family: Inter, system-ui, sans-serif; overflow: hidden">
+
+<div style="flex: 1; min-height: 0; padding: 16px 20px 0; display: flex; flex-direction: column; gap: 24px; overflow: hidden">
+
+<div style="display: flex; align-items: center; gap: 12px; height: 44px">
+<a href="TicketsDark.dc.html" aria-label="Назад" style="width: 44px; height: 44px; margin-left: -10px; display: flex; align-items: center; justify-content: center">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F5F4F0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+</a>
+<h1 style="margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em">Вернуть билет</h1>
+</div>
+
+<div style="display: flex; align-items: center; gap: 14px">
+<div style="flex: none; width: 64px; height: 64px; border-radius: 14px; overflow: hidden">
+<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#B9B7FF"></rect><path d="M8 54L32 10l24 44z" fill="#111110"></path></svg>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 17px; font-weight: 800; letter-spacing: -0.02em">Открытый микрофон</span>
+<span style="font-size: 13px; color: #A3A29B">Пт, 11 дек · Бар «Двор» · 1 билет</span>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 20px; background: #1B1B19; border: 1px solid #2A2A27; border-radius: 20px">
+<span style="font-size: 13px; color: #A3A29B">Вы получите</span>
+<span style="font-size: 40px; line-height: 1; font-weight: 800; letter-spacing: -0.04em; color: #D4F34A">2 500 ₸</span>
+<span style="font-size: 14px; line-height: 1.4; color: #C9C8C0">Ровно столько, сколько заплатили. Деньги вернутся тем же способом оплаты.</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: flex-start; gap: 14px">
+<span style="flex: none; width: 28px; height: 28px; border-radius: 14px; border: 1px solid #D4F34A; color: #D4F34A; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center">1</span>
+<span style="font-size: 15px; line-height: 1.4; padding-top: 3px">Билет уходит в лист ожидания</span>
+</div>
+<div style="display: flex; align-items: flex-start; gap: 14px">
+<span style="flex: none; width: 28px; height: 28px; border-radius: 14px; border: 1px solid #D4F34A; color: #D4F34A; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center">2</span>
+<span style="font-size: 15px; line-height: 1.4; padding-top: 3px">Когда его купят, деньги вернутся вам</span>
+</div>
+<div style="display: flex; align-items: flex-start; gap: 14px">
+<span style="flex: none; width: 28px; height: 28px; border-radius: 14px; border: 1px solid #D4F34A; color: #D4F34A; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center">3</span>
+<span style="font-size: 15px; line-height: 1.4; padding-top: 3px">Если билет не купят до начала, он остаётся вашим</span>
+</div>
+</div>
+
+</div>
+
+
+<div style="flex: none; display: flex; flex-direction: column; gap: 10px; padding: 12px 20px 24px; border-top: 1px solid #2A2A27; background: #111110">
+<a href="TicketsDark.dc.html" style="height: 56px; border-radius: 16px; background: #D4F34A; color: #111110; font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center">Вернуть билет</a>
+<a href="TicketsDark.dc.html" style="height: 48px; border-radius: 16px; color: #F5F4F0; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center">Оставить у себя</a>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

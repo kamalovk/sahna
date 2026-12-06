@@ -1,0 +1,61 @@
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+  padding: var(--space-10) 0;
+  border-bottom: var(--border) solid var(--line);
+}
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.title {
+  font-weight: var(--fw-bold);
+}
+.description {
+  color: var(--muted);
+  font-size: var(--fs-13);
+  line-height: var(--lh-snug);
+}
+.control {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--switch-hit-w);
+  height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.track {
+  position: relative;
+  width: var(--switch-track-w);
+  height: var(--switch-track-h);
+  border-radius: var(--radius-full);
+  background: var(--switch-off-track);
+}
+.knob {
+  position: absolute;
+  top: var(--switch-inset);
+  left: var(--switch-inset);
+  width: var(--switch-knob);
+  height: var(--switch-knob);
+  border-radius: var(--radius-full);
+  background: var(--switch-off-knob);
+  transition: transform var(--duration-fast);
+}
+.control[aria-checked='true'] .track {
+  background: var(--active-bg);
+}
+.control[aria-checked='true'] .knob {
+  background: var(--active-text);
+  transform: translateX(calc(var(--switch-track-w) - var(--switch-knob) - 2 * var(--switch-inset)));
+}
+@media (prefers-reduced-motion: reduce) {
+  .knob {
+    transition: none;
+  }
+}

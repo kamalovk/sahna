@@ -1,0 +1,68 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+.label {
+  color: var(--muted);
+  font-size: var(--fs-13);
+  font-weight: var(--fw-semibold);
+}
+.box {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  padding: 0 var(--space-16);
+  background: var(--surface);
+  border: var(--border) solid var(--line);
+}
+.box:focus-within {
+  border-color: var(--text);
+}
+.search {
+  height: var(--h-field-search);
+  border-radius: var(--radius-field);
+}
+.md {
+  height: var(--h-field);
+  border-radius: var(--radius-field);
+}
+.lg {
+  height: var(--h-field-lg);
+  gap: var(--space-12);
+  border-radius: var(--radius-button);
+}
+.icon {
+  display: flex;
+  color: var(--muted);
+}
+.prefix {
+  align-self: center;
+  padding-right: var(--space-12);
+  border-right: var(--border) solid var(--line);
+  font-size: var(--fs-17);
+  font-weight: var(--fw-bold);
+}
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: var(--fs-input);
+  font-weight: var(--fw-medium);
+}
+.search .input {
+  font-weight: var(--fw-regular);
+}
+.lg .input {
+  font-size: var(--fs-17);
+  font-weight: var(--fw-semibold);
+}
+.input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}

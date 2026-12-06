@@ -1,0 +1,201 @@
+/* Единственное место с «сырыми» значениями. Компоненты берут только переменные. */
+:root {
+  --accent: #D4F34A;
+
+  /* Постеры — контент, в обеих темах одинаковые. */
+  --poster-lime: #D4F34A;
+  --poster-lilac: #B9B7FF;
+  --poster-peach: #FFB59A;
+  --poster-ink: #111110;
+
+  --font: Inter, system-ui, sans-serif;
+  --fs-11: 0.6875rem;
+  --fs-12: 0.75rem;
+  --fs-13: 0.8125rem;
+  --fs-14: 0.875rem;
+  --fs-15: 0.9375rem;
+  --fs-16: 1rem;
+  --fs-17: 1.0625rem;
+  --fs-20: 1.25rem;
+  --fs-24: 1.5rem;
+  --fs-34: 2.125rem;
+  --fs-40: 2.5rem;
+
+  /* Поля ввода не меньше 16px, иначе iOS зумит страницу при фокусе
+     (поиск в макете 15px — отступаем сознательно). */
+  --fs-input: max(16px, 1rem);
+
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+  --fw-heavy: 800;
+
+  --lh-none: 1;
+  --lh-none-tight: 1.05;
+  --lh-tight: 1.1;
+  --lh-snug: 1.35;
+  --lh-note: 1.4;
+  --lh-body: 1.5;
+
+  --ls-tightest: -0.045em;
+  --ls-tighter: -0.04em;
+  --ls-tight: -0.03em;
+  --ls-snug: -0.02em;
+  --ls-slight: -0.01em;
+
+  --border: 1px;
+  --border-strong: 2px;
+  --opacity-disabled: 0.4;
+  --duration-fast: 0.15s;
+
+  --space-2: 2px;
+  --space-4: 4px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-14: 14px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+
+  --radius-thumb-sm: 12px;
+  --radius-field: 14px;
+  --radius-button: 16px;
+  --radius-card: 20px;
+  --radius-full: 999px;
+
+  --tap: 44px;
+  --h-field-search: 48px;
+  --h-field: 52px;
+  --h-field-lg: 56px;
+  --h-button: 56px;
+  --h-button-md: 52px;
+  --h-button-text: 48px;
+  --h-badge: 36px;
+  --h-tag: 28px;
+  --h-tabbar: 72px;
+  --h-event-row: 72px;
+
+  --chip-pad-x: 18px;
+
+  --poster-thumb: 64px;
+  --poster-thumb-sm: 56px;
+  --poster-featured-h: 200px;
+  --poster-hero-h: 280px;
+
+  --switch-hit-w: 60px;
+  --switch-track-w: 52px;
+  --switch-track-h: 32px;
+  --switch-knob: 26px;
+  --switch-inset: 3px;
+
+  --stepper-count-w: 16px;
+  --stepper-amount-w: 84px;
+
+  --app-max-width: 480px;
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+
+/* Светлая тема (по умолчанию) */
+:root {
+  color-scheme: light;
+  --bg: #F5F4F0;
+  --surface: #FFFFFF;
+  --line: #E2E0D9;
+  --outline: #D6D4CB;
+  --text: #111110;
+  --muted: #66655F;
+  --text-secondary: #3B3A36;
+  --text-note: #55544F;
+
+  --primary-bg: #111110;
+  --primary-text: #F5F4F0;
+  --active-bg: #111110;
+  --active-text: #F5F4F0;
+  --segment-active-bg: #111110;
+  --segment-active-text: #F5F4F0;
+
+  --switch-off-track: #D6D4CB;
+  --switch-off-knob: #FFFFFF;
+
+  --ticket-bg: #111110;
+  --ticket-border: #111110;
+  --ticket-text: #F5F4F0;
+  --ticket-muted: #B5B4AC;
+  --ticket-divider: #3A3935;
+
+  --logo-mark: #111110;
+  --logo-perforation: #D4F34A;
+}
+
+/* Системная тёмная, если светлую не выбрали вручную */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #111110;
+    --surface: #1B1B19;
+    --line: #2A2A27;
+    --outline: #34342F;
+    --text: #F5F4F0;
+    --muted: #A3A29B;
+    --text-secondary: #C9C8C0;
+    --text-note: #C9C8C0;
+
+    --primary-bg: #D4F34A;
+    --primary-text: #111110;
+    --active-bg: #D4F34A;
+    --active-text: #111110;
+    --segment-active-bg: #F5F4F0;
+    --segment-active-text: #111110;
+
+    --switch-off-track: #34342F;
+    --switch-off-knob: #A3A29B;
+
+    --ticket-bg: #1B1B19;
+    --ticket-border: #2A2A27;
+    --ticket-text: #F5F4F0;
+    --ticket-muted: #B5B4AC;
+    --ticket-divider: #34342F;
+
+    --logo-mark: #D4F34A;
+    --logo-perforation: #111110;
+  }
+}
+
+/* Тёмная, выбранная вручную. Значения те же, что в блоке выше. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #111110;
+  --surface: #1B1B19;
+  --line: #2A2A27;
+  --outline: #34342F;
+  --text: #F5F4F0;
+  --muted: #A3A29B;
+  --text-secondary: #C9C8C0;
+  --text-note: #C9C8C0;
+
+  --primary-bg: #D4F34A;
+  --primary-text: #111110;
+  --active-bg: #D4F34A;
+  --active-text: #111110;
+  --segment-active-bg: #F5F4F0;
+  --segment-active-text: #111110;
+
+  --switch-off-track: #34342F;
+  --switch-off-knob: #A3A29B;
+
+  --ticket-bg: #1B1B19;
+  --ticket-border: #2A2A27;
+  --ticket-text: #F5F4F0;
+  --ticket-muted: #B5B4AC;
+  --ticket-divider: #34342F;
+
+  --logo-mark: #D4F34A;
+  --logo-perforation: #111110;
+}

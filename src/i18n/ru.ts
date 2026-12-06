@@ -1,0 +1,77 @@
+export const ru = {
+  appName: 'Sahna',
+  wordmark: 'sahna',
+  tabs: {
+    label: 'Основная навигация',
+    events: 'Афиша',
+    search: 'Поиск',
+    tickets: 'Билеты',
+    profile: 'Профиль',
+  },
+  screens: {
+    login: 'Вход',
+    loginCode: 'Введите код',
+    checkout: 'Оформление',
+    ticket: 'Мой билет',
+    tickets: 'Билеты',
+    returnTicket: 'Вернуть билет',
+    createEvent: 'Новое событие',
+    createTickets: 'Билеты',
+  },
+  stub: 'Экран ещё не сделан',
+  afisha: {
+    title: 'Что\u00A0идёт на\u00A0этой неделе',
+    search: 'Поиск',
+    searchPlaceholder: 'Артист, клуб или событие',
+    categoriesLabel: 'Категории',
+    categories: {
+      all: 'Все',
+      music: 'Музыка',
+      clubs: 'Клубы',
+      standup: 'Стендап',
+      theatre: 'Театр',
+    },
+    loading: 'Загрузка…',
+    emptyTitle: 'Ничего не нашлось',
+    emptyText: 'Попробуйте другой запрос или категорию.',
+    reset: 'Сбросить фильтры',
+    loadError: 'Не удалось загрузить афишу.',
+    retry: 'Повторить',
+  },
+  eventPage: {
+    back: 'Назад',
+    share: 'Поделиться',
+    linkCopied: 'Ссылка скопирована',
+    shareFailed: 'Не удалось поделиться',
+    age: (limit: number) => `${limit}+`,
+    doors: (time: string) => `Двери в ${time}`,
+    returnTitle: 'Не можете пойти?',
+    returnText: 'Верните билет по номиналу — его купит следующий из листа ожидания.',
+    feesIncluded: 'сборы включены',
+    buy: 'Купить билет',
+    notFoundTitle: 'Событие не найдено',
+    notFoundText: 'Возможно, ссылка устарела.',
+    toAfisha: 'На афишу',
+    loadError: 'Не удалось загрузить событие.',
+  },
+  date: {
+    weekdaysFull: [
+      'Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота',
+    ],
+    monthsOf: [
+      'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
+      'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря',
+    ],
+    weekdays: ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'],
+    months: ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'],
+  },
+  stepper: {
+    decrease: (label: string) => `${label}: меньше`,
+    increase: (label: string) => `${label}: больше`,
+  },
+  event: {
+    priceFrom: (price: string) => `от ${price}`,
+  },
+}
+
+export type Dictionary = typeof ru

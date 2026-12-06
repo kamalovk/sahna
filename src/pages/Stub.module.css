@@ -1,0 +1,14 @@
+.stub {
+  padding: var(--space-20);
+  padding-bottom: calc(var(--space-20) + var(--safe-bottom));
+}
+.title {
+  margin: 0;
+  font-size: var(--fs-34);
+  font-weight: var(--fw-heavy);
+  line-height: var(--lh-none-tight);
+  letter-spacing: var(--ls-tighter);
+}
+.note {
+  color: var(--muted);
+}

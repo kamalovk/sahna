@@ -1,0 +1,156 @@
+.main {
+  flex: 1;
+}
+.hero {
+  position: relative;
+}
+.round {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--bg);
+}
+.back,
+.share {
+  position: absolute;
+  top: var(--space-16);
+}
+.back {
+  left: var(--space-16);
+}
+.share {
+  right: var(--space-16);
+}
+.backPlain {
+  align-self: flex-start;
+  margin-left: calc(-1 * var(--space-10));
+}
+.notice {
+  position: absolute;
+  top: calc(var(--space-16) + var(--tap) + var(--space-8));
+  right: var(--space-16);
+}
+.notice span {
+  display: block;
+  padding: var(--space-6) var(--space-12);
+  border-radius: var(--radius-full);
+  background: var(--bg);
+  font-size: var(--fs-13);
+  font-weight: var(--fw-semibold);
+}
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  padding: var(--space-24) var(--space-20);
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+.title {
+  margin: 0;
+  font-size: var(--fs-40);
+  font-weight: var(--fw-heavy);
+  line-height: var(--lh-none);
+  letter-spacing: var(--ls-tightest);
+  overflow-wrap: anywhere;
+}
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+.fact {
+  display: flex;
+  align-items: center;
+  gap: var(--space-14);
+}
+.fact svg,
+.note svg {
+  flex: none;
+}
+.factText {
+  display: flex;
+  flex-direction: column;
+}
+.strong {
+  font-weight: var(--fw-bold);
+}
+.muted {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-13);
+}
+.description {
+  margin: 0;
+  color: var(--text-secondary);
+}
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-12);
+  padding: var(--space-16);
+  border: var(--border) solid var(--line);
+  border-radius: var(--radius-button);
+  background: var(--surface);
+}
+.noteText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.noteBody {
+  color: var(--text-note);
+  font-size: var(--fs-14);
+  line-height: var(--lh-note);
+}
+.bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+  padding: var(--space-12) var(--space-20) calc(var(--space-20) + var(--safe-bottom));
+  border-top: var(--border) solid var(--line);
+  background: var(--bg);
+}
+.price {
+  font-size: var(--fs-20);
+  font-weight: var(--fw-heavy);
+  letter-spacing: var(--ls-snug);
+}
+.fees {
+  color: var(--muted);
+  font-size: var(--fs-12);
+}
+.buy {
+  flex: 1;
+}
+.state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-16) var(--space-20) calc(var(--space-20) + var(--safe-bottom));
+}
+.message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-12);
+  padding-top: var(--space-24);
+  text-align: center;
+}
+.messageTitle {
+  margin: 0;
+  font-size: var(--fs-20);
+  font-weight: var(--fw-heavy);
+  letter-spacing: var(--ls-snug);
+}

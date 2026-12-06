@@ -1,0 +1,27 @@
+.bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  height: calc(var(--h-tabbar) + var(--safe-bottom));
+  padding-bottom: var(--safe-bottom);
+  border-top: var(--border) solid var(--line);
+  background: var(--bg);
+}
+.tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--fs-11);
+  font-weight: var(--fw-semibold);
+}
+.active {
+  color: var(--active-bg);
+  font-weight: var(--fw-bold);
+}

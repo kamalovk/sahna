@@ -1,0 +1,25 @@
+.chip,
+.tag {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  border: var(--border) solid var(--outline);
+  border-radius: var(--radius-full);
+  background: transparent;
+  font-weight: var(--fw-semibold);
+}
+.chip {
+  min-height: var(--tap);
+  padding: 0 var(--chip-pad-x);
+  font-size: var(--fs-14);
+}
+.selected {
+  background: var(--active-bg);
+  border-color: var(--active-bg);
+  color: var(--active-text);
+}
+.tag {
+  min-height: var(--h-tag);
+  padding: 0 var(--space-12);
+  font-size: var(--fs-12);
+}
