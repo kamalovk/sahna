@@ -100,7 +100,7 @@ function ReturnScreen({ id }: { id: string }) {
           ? s.started
           : ticket.status === 'listed_for_return'
             ? s.alreadyListed
-            : ticket.price === undefined
+            : ticket.price === undefined || ticket.event.noRefund
               ? s.unavailable
               : null
 

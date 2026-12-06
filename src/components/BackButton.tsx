@@ -1,6 +1,6 @@
 import { useLocation, useNavigate } from 'react-router'
 import { t } from '../i18n'
-import { BackIcon } from './icons'
+import { BackIcon, CloseIcon } from './icons'
 
 type Props = {
   className: string
@@ -8,9 +8,11 @@ type Props = {
   fallback?: string
   disabled?: boolean
   size?: number
+  /** Крестик вместо стрелки: выход из сценария. */
+  close?: boolean
 }
 
-export function BackButton({ className, fallback = '/', disabled, size = 20 }: Props) {
+export function BackButton({ className, fallback = '/', disabled, size = 20, close }: Props) {
   const navigate = useNavigate()
   // key === 'default' — внутри приложения возвращаться некуда.
   // state.direct — то же после замены записи на самом экране.
@@ -20,11 +22,11 @@ export function BackButton({ className, fallback = '/', disabled, size = 20 }: P
     <button
       type="button"
       className={className}
-      aria-label={t.eventPage.back}
+      aria-label={close ? t.create.close : t.eventPage.back}
       disabled={disabled}
       onClick={() => (direct ? navigate(fallback, { replace: true }) : navigate(-1))}
     >
-      <BackIcon size={size} />
+      {close ? <CloseIcon size={size} /> : <BackIcon size={size} />}
     </button>
   )
 }

@@ -1,6 +1,6 @@
 // Покупки. Сейчас мок: деньги не списываются, заказы лежат в хранилище устройства.
 import { storage } from '../platform/storage'
-import { getEvent, type EventSummary } from './events'
+import { getEvent, type EventDetails, type EventSummary } from './events'
 
 export const paymentMethods = ['kaspi', 'card', 'apple'] as const
 export type PaymentMethod = (typeof paymentMethods)[number]
@@ -14,7 +14,8 @@ export type Order = {
   total: number
   paymentMethod: PaymentMethod
   /** Снимок события, чтобы билеты показывались без сети. */
-  event: Pick<EventSummary, 'id' | 'title' | 'startsAt' | 'venueName' | 'art'>
+  event: Pick<EventSummary, 'id' | 'title' | 'startsAt' | 'venueName' | 'art'> &
+    Pick<EventDetails, 'ticketType' | 'noRefund'>
 }
 
 const KEY = 'sahna.orders'
@@ -78,7 +79,11 @@ export async function getRemainingTickets(eventId: string): Promise<number> {
     .filter(isCounted)
     .filter((order) => order.event.id === eventId)
     .reduce((sum, order) => sum + order.quantity, 0)
-  return Math.max(0, MAX_TICKETS - bought)
+  const event = await getEvent(eventId)
+  const perAccount = event?.noAccountLimit ? Infinity : MAX_TICKETS - bought
+  const inStock = event?.quantity === undefined ? Infinity : event.quantity - bought
+  // За одну покупку — не больше MAX_TICKETS, даже без лимита на аккаунт.
+  return Math.max(0, Math.min(MAX_TICKETS, perAccount, inStock))
 }
 
 export type OrderInput = { eventId: string; quantity: number; paymentMethod: PaymentMethod }
@@ -115,7 +120,15 @@ async function placeOrder({ eventId, quantity, paymentMethod }: OrderInput): Pro
     quantity,
     total: event.priceFrom * quantity,
     paymentMethod,
-    event: { id, title, startsAt, venueName, art },
+    event: {
+      id,
+      title,
+      startsAt,
+      venueName,
+      art,
+      ...(event.ticketType && { ticketType: event.ticketType }),
+      ...(event.noRefund && { noRefund: true }),
+    },
   }
   const orders = [...readStored(), order]
   unsaved = storage.set(KEY, JSON.stringify(orders)) ? null : orders

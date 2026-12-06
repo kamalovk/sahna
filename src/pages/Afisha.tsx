@@ -32,6 +32,7 @@ function EventList({ events }: { events: EventSummary[] }) {
         venue={featured.venueName}
         price={featured.priceFrom}
         art={featured.art}
+        poster={featured.poster}
       />
       {rest.length > 0 && (
         <ul className={styles.list}>
@@ -44,6 +45,7 @@ function EventList({ events }: { events: EventSummary[] }) {
                 venue={event.venueName}
                 price={event.priceFrom}
                 art={event.art}
+                poster={event.poster}
               />
             </li>
           ))}

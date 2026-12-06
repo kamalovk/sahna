@@ -23,7 +23,7 @@ function TicketCard({ group, past }: { group: TicketGroup; past: boolean }) {
   const first = `/tickets/${tickets[0].id}`
   const listed = tickets.filter((ticket) => ticket.status === 'listed_for_return').length
   // Вернуть из списка предлагаем первый ещё не выставленный; конкретный выбирают на билете.
-  const returnable = tickets.find((ticket) => ticket.status === 'active')
+  const returnable = event.noRefund ? undefined : tickets.find((ticket) => ticket.status === 'active')
 
   return (
     <li className={styles.card}>

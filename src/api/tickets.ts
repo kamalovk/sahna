@@ -51,8 +51,8 @@ export async function getTickets(): Promise<Ticket[]> {
         id,
         orderId: order.id,
         event: order.event,
-        typeName: mockTicketTypes[order.event.id],
-        status: open && listed.has(id) ? 'listed_for_return' : 'active',
+        typeName: order.event.ticketType ?? mockTicketTypes[order.event.id],
+        status: open && !order.event.noRefund && listed.has(id) ? 'listed_for_return' : 'active',
         price: Number.isInteger(price) && price > 0 ? price : undefined,
         secret: mockSecret(id),
       }
@@ -71,7 +71,7 @@ export async function getTicket(id: string) {
 /** Выставляет билет на возврат по номиналу. */
 export async function returnTicket(id: string): Promise<void> {
   const found = await getTicket(id)
-  if (!found || isPast(found.ticket.event) || found.ticket.price === undefined) {
+  if (!found || isPast(found.ticket.event) || found.ticket.event.noRefund || found.ticket.price === undefined) {
     throw new Error('Этот билет нельзя вернуть')
   }
   if (found.ticket.status === 'listed_for_return') return

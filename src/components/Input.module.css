@@ -66,3 +66,23 @@
   color: var(--muted);
   opacity: 1;
 }
+.invalid {
+  border-color: var(--text);
+}
+.error {
+  font-size: var(--fs-13);
+  font-weight: var(--fw-semibold);
+}
+/* iOS иначе сжимает пустые поля даты и времени и центрирует значение. */
+.input[type='date'],
+.input[type='time'] {
+  appearance: none;
+  -webkit-appearance: none;
+}
+.input::-webkit-date-and-time-value {
+  text-align: left;
+}
+/* WebKit рисует в пустом поле сегодняшнюю дату: она не должна выглядеть введённой. */
+.input[data-empty]:not(:focus) {
+  color: var(--muted);
+}

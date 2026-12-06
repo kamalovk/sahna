@@ -49,7 +49,7 @@ function EventView({ event }: { event: EventDetails }) {
     <>
       <main className={styles.main}>
         <div className={styles.hero}>
-          <Poster art={event.art} size="hero" />
+          <Poster art={event.art} src={event.poster} size="hero" />
           <BackButton className={cx(styles.round, styles.back)} />
           <button
             type="button"
@@ -93,7 +93,7 @@ function EventView({ event }: { event: EventDetails }) {
               <div className={styles.factText}>
                 <span className={styles.strong}>{event.venueName}</span>
                 <span className={styles.muted}>
-                  {event.city} · {event.address}
+                  {[event.city, event.address].filter(Boolean).join(' · ')}
                 </span>
               </div>
             </div>
@@ -101,13 +101,15 @@ function EventView({ event }: { event: EventDetails }) {
 
           {event.description && <p className={styles.description}>{event.description}</p>}
 
-          <div className={styles.note}>
-            <RefundIcon />
-            <div className={styles.noteText}>
-              <span className={styles.strong}>{s.returnTitle}</span>
-              <span className={styles.noteBody}>{s.returnText}</span>
+          {!event.noRefund && (
+            <div className={styles.note}>
+              <RefundIcon />
+              <div className={styles.noteText}>
+                <span className={styles.strong}>{s.returnTitle}</span>
+                <span className={styles.noteBody}>{s.returnText}</span>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </main>
 

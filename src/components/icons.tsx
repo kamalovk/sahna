@@ -86,3 +86,15 @@ export const PlusIcon = (p: Props) => (
     <path d="M12 5v14M5 12h14" />
   </Icon>
 )
+export const CloseIcon = (p: Props) => (
+  <Icon {...p}>
+    <path d="M6 6l12 12M18 6L6 18" />
+  </Icon>
+)
+export const ImageIcon = (p: Props) => (
+  <Icon {...p}>
+    <rect x="3" y="4" width="18" height="16" rx="3" />
+    <circle cx="9" cy="10" r="1.6" />
+    <path d="M21 16l-5-5-8 9" />
+  </Icon>
+)

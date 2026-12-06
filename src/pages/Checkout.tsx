@@ -48,7 +48,7 @@ function CheckoutForm({
     <>
       <div className={styles.content}>
         <div className={styles.event}>
-          <Poster art={event.art} />
+          <Poster art={event.art} src={event.poster} />
           <div className={styles.stack}>
             <h2 className={styles.eventTitle}>{event.title}</h2>
             <span className={styles.meta}>
@@ -63,7 +63,7 @@ function CheckoutForm({
             <div className={styles.stack}>
               <span className={styles.strong}>{s.tickets}</span>
               <span className={styles.hint}>
-                {s.limit(MAX_TICKETS)}
+                {event.noAccountLimit ? s.perOrder(MAX_TICKETS) : s.limit(MAX_TICKETS)}
                 {remaining < MAX_TICKETS && ` · ${s.left(remaining)}`}
               </span>
             </div>
@@ -216,8 +216,11 @@ function CheckoutScreen({ id }: { id: string }) {
       )}
       {soldOut && (
         <div className={styles.message}>
-          <h2 className={styles.eventTitle}>{s.limitTitle}</h2>
-          <p className={styles.meta}>{s.limitText(MAX_TICKETS)}</p>
+          {/* Без лимита на аккаунт ноль означает только одно: билетов не осталось. */}
+          <h2 className={styles.eventTitle}>
+            {event.noAccountLimit ? s.soldOutTitle : s.limitTitle}
+          </h2>
+          {!event.noAccountLimit && <p className={styles.meta}>{s.limitText(MAX_TICKETS)}</p>}
           <ButtonLink to="/tickets" size="sm">
             {s.toTickets}
           </ButtonLink>

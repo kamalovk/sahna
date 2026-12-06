@@ -112,7 +112,7 @@ function TicketView({ ticket, siblings }: { ticket: Ticket; siblings: Ticket[] }
         <Button variant="outline" size="md" disabled>
           {s.transfer}
         </Button>
-        {listed || isPast(event) || ticket.price === undefined ? (
+        {listed || isPast(event) || event.noRefund || ticket.price === undefined ? (
           <Button variant="outline" size="md" disabled>
             {t.tickets.giveBack}
           </Button>

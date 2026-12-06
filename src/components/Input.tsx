@@ -11,19 +11,23 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'size' | 'prefix'> & {
   prefix?: string
   /** search 48, md 52, lg 56. */
   size?: 'search' | 'md' | 'lg'
+  error?: string
 }
 
-export function Input({ label, hideLabel, icon, prefix, size = 'md', id, ...rest }: Props) {
+export function Input({ label, hideLabel, icon, prefix, size = 'md', error, id, ...rest }: Props) {
   const autoId = useId()
   const inputId = id ?? autoId
   const prefixId = `${inputId}-prefix`
+
+  const errorId = `${inputId}-error`
+  const describedBy = [prefix && prefixId, error && errorId].filter(Boolean).join(' ')
 
   return (
     <div className={styles.field}>
       <label htmlFor={inputId} className={hideLabel ? 'visually-hidden' : styles.label}>
         {label}
       </label>
-      <div className={cx(styles.box, styles[size])}>
+      <div className={cx(styles.box, styles[size], error && styles.invalid)}>
         {icon && <span className={styles.icon}>{icon}</span>}
         {prefix && (
           <span id={prefixId} className={styles.prefix}>
@@ -33,10 +37,16 @@ export function Input({ label, hideLabel, icon, prefix, size = 'md', id, ...rest
         <input
           id={inputId}
           className={styles.input}
-          aria-describedby={prefix ? prefixId : undefined}
+          aria-describedby={describedBy || undefined}
+          aria-invalid={error ? true : undefined}
           {...rest}
         />
       </div>
+      {error && (
+        <span id={errorId} className={styles.error}>
+          {error}
+        </span>
+      )}
     </div>
   )
 }

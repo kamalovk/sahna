@@ -3,6 +3,8 @@ import { Navigate, Route, Routes } from 'react-router'
 import { t } from './i18n'
 import { Afisha } from './pages/Afisha'
 import { Checkout } from './pages/Checkout'
+import { CreateEvent } from './pages/CreateEvent'
+import { CreateTickets } from './pages/CreateTickets'
 import { EventPage } from './pages/Event'
 import { ReturnTicket } from './pages/ReturnTicket'
 import { Stub } from './pages/Stub'
@@ -12,8 +14,6 @@ import { Tickets } from './pages/Tickets'
 const screens = [
   ['/login', t.screens.login],
   ['/login/code', t.screens.loginCode],
-  ['/create', t.screens.createEvent],
-  ['/create/tickets', t.screens.createTickets],
 ] as const
 
 // Только в разработке: в продакшен-сборку страница не попадает.
@@ -30,6 +30,8 @@ export function App() {
       <Route path="/tickets" element={<Tickets />} />
       <Route path="/tickets/:id" element={<TicketPage />} />
       <Route path="/tickets/:id/return" element={<ReturnTicket />} />
+      <Route path="/create" element={<CreateEvent />} />
+      <Route path="/create/tickets" element={<CreateTickets />} />
       {screens.map(([path, title]) => (
         <Route key={path} path={path} element={<Stub title={title} />} />
       ))}

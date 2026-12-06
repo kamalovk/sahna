@@ -7,6 +7,8 @@ export type PosterArt = 'rings' | 'triangle' | 'circles'
 
 type Props = {
   art: PosterArt
+  /** Картинка вместо условного рисунка. */
+  src?: string
   /** thumb 64, thumb-sm 56, featured — карточка 200, hero — шапка события 280. */
   size?: 'thumb' | 'thumb-sm' | 'featured' | 'hero'
 }
@@ -42,7 +44,7 @@ function Shapes({ art }: { art: PosterArt }) {
   )
 }
 
-function Artwork({ art, size }: Required<Props>) {
+function Artwork({ art, size }: { art: PosterArt; size: NonNullable<Props['size']> }) {
   if (art === 'rings' && size === 'hero') {
     return (
       <svg viewBox="0 0 390 280" preserveAspectRatio="xMidYMid slice">
@@ -63,7 +65,7 @@ function Artwork({ art, size }: Required<Props>) {
 }
 
 /** Большой постер афиши: рисунок события и полоса орнамента поверх, одна для любого события. */
-function Featured({ art }: { art: PosterArt }) {
+function Featured({ art, src }: Pick<Props, 'art' | 'src'>) {
   const patternId = useId()
   return (
     <svg viewBox="0 0 350 200" preserveAspectRatio="xMidYMid slice">
@@ -73,7 +75,9 @@ function Featured({ art }: { art: PosterArt }) {
         </pattern>
       </defs>
       <rect width="350" height="200" fill={background[art]} />
-      {art === 'rings' ? (
+      {src ? (
+        <image href={src} width="350" height="200" preserveAspectRatio="xMidYMid slice" />
+      ) : art === 'rings' ? (
         <Rings cx={236} cy={104} radii={[118, 70, 24]} />
       ) : (
         <svg viewBox="0 0 64 64" width="350" height="200">
@@ -86,10 +90,16 @@ function Featured({ art }: { art: PosterArt }) {
 }
 
 /** Декоративный: название события всегда есть рядом текстом. */
-export function Poster({ art, size = 'thumb' }: Props) {
+export function Poster({ art, src, size = 'thumb' }: Props) {
   return (
     <div className={cx(styles.poster, styles[size])} aria-hidden="true">
-      {size === 'featured' ? <Featured art={art} /> : <Artwork art={art} size={size} />}
+      {size === 'featured' ? (
+        <Featured art={art} src={src} />
+      ) : src ? (
+        <img src={src} alt="" />
+      ) : (
+        <Artwork art={art} size={size} />
+      )}
     </div>
   )
 }
