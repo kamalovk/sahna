@@ -40,14 +40,20 @@ export function optional<T>(value: unknown, parse: (value: unknown) => T): T | n
 export function date(value: unknown, field: string): number {
   const text = string(value, field, 40)
   const time = Date.parse(text)
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(text) || Number.isNaN(time)) {
-    throw badRequest(`${field}: дата ISO 8601 с часовым поясом`)
+  const parts = text.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/)
+  if (!parts || Number.isNaN(time)) throw badRequest(`${field}: дата ISO 8601 с часовым поясом`)
+  // Date.parse молча переносит 30 февраля на март и 24:00 на следующий день.
+  const [year, month, day, hours] = parts.slice(1).map(Number) as [number, number, number, number]
+  const calendar = new Date(Date.UTC(year, month - 1, day))
+  if (calendar.getUTCMonth() !== month - 1 || calendar.getUTCDate() !== day || hours > 23) {
+    throw badRequest(`${field}: такой даты не существует`)
   }
   return time
 }
 
 export function id(value: unknown): number {
-  const n = Number(value)
+  // Number() сам по себе принял бы true, [5], "1e3" и " 5 ".
+  const n = typeof value === 'number' || (typeof value === 'string' && /^\d+$/.test(value)) ? Number(value) : NaN
   if (!Number.isSafeInteger(n) || n < 1) throw badRequest('id: положительное целое число')
   return n
 }

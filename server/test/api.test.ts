@@ -34,8 +34,10 @@ let phoneCounter = 0
 const newPhone = () => `+7701${String(++phoneCounter).padStart(7, '0')}`
 
 async function login(phone = newPhone()): Promise<string> {
-  assert.equal((await call('POST', '/auth/request-code', undefined, { phone })).status, 200)
-  const r = await call('POST', '/auth/verify', undefined, { phone, code: codes.get(phone) })
+  const sent = await call('POST', '/auth/request-code', undefined, { phone })
+  assert.equal(sent.status, 200)
+  const { requestId } = sent.body
+  const r = await call('POST', '/auth/verify', undefined, { phone, requestId, code: codes.get(phone) })
   assert.equal(r.status, 200)
   return r.body.token
 }
@@ -73,16 +75,27 @@ async function sellOut(ev: Ev) {
   return buyers
 }
 
-beforeEach(async () => {
-  now = START
+async function start(options: Partial<Parameters<typeof createApp>[0]> = {}) {
   server?.close()
-  store?.close()
-  store = openStore(':memory:')
-  codes.clear()
-  const app = createApp({ store, now: () => now, sendCode: async (phone, c) => void codes.set(phone, c) })
+  const app = createApp({
+    store,
+    now: () => now,
+    sendCode: async (phone, c) => void codes.set(phone, c),
+    // Все тесты идут с одного IP; сами лимиты проверяются отдельно.
+    ipLimits: { requestCode: 1000, verify: 1000 },
+    ...options,
+  })
   server = app.listen(0, '127.0.0.1')
   await new Promise((resolve) => server!.once('listening', resolve))
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`
+}
+
+beforeEach(async () => {
+  now = START
+  store?.close()
+  store = openStore(':memory:')
+  codes.clear()
+  await start()
 })
 after(() => {
   server?.close()
@@ -91,8 +104,13 @@ after(() => {
 
 describe('вход', () => {
   const phone = '+77015550000'
-  const request = () => call('POST', '/auth/request-code', undefined, { phone })
-  const verify = (c: string) => call('POST', '/auth/verify', undefined, { phone, code: c })
+  let requestId = ''
+  const request = async () => {
+    const r = await call('POST', '/auth/request-code', undefined, { phone })
+    if (r.status === 200) requestId = r.body.requestId
+    return r
+  }
+  const verify = (c: string, id = requestId) => call('POST', '/auth/verify', undefined, { phone, requestId: id, code: c })
   const wrong = () => (codes.get(phone) === '000000' ? '111111' : '000000')
 
   test('только +7, код не в ответе, пауза повторной отправки', async () => {
@@ -123,6 +141,50 @@ describe('вход', () => {
       now += 60_000
     }
     assert.equal(code(await request()), 'too_many_codes')
+  })
+
+  test('посторонний не может сжечь или затереть код жертвы', async () => {
+    await request()
+    const victim = { id: requestId, code: codes.get(phone)! }
+    for (let i = 0; i < 10; i++) assert.equal(code(await verify('000000', 'guess')), 'code_expired')
+    now += 60_000
+    await request() // запрос постороннего на тот же номер
+    for (let i = 0; i < 6; i++) await verify(wrong())
+    assert.equal((await verify(victim.code, victim.id)).status, 200)
+  })
+
+  test('SMS уходит после commit; при ошибке пауза откатывается', async () => {
+    let fail = true
+    await start({
+      sendCode: async (to, c) => {
+        // Внутри транзакции этот вызов встал бы в очередь за ней и завис.
+        await store.tx(async () => {})
+        if (fail) throw new Error('провайдер недоступен')
+        codes.set(to, c)
+      },
+    })
+    const log = console.error
+    console.error = () => {}
+    try {
+      for (let i = 0; i < 6; i++) assert.equal((await request()).status, 500)
+    } finally {
+      console.error = log
+    }
+    fail = false
+    assert.equal((await request()).status, 200)
+    assert.equal((await verify(codes.get(phone)!)).status, 200)
+  })
+
+  test('лимит запросов по IP на отправку и проверку', async () => {
+    await start({ ipLimits: { requestCode: 2, verify: 3 } })
+    const send = (n: number) => call('POST', '/auth/request-code', undefined, { phone: `+7702000000${n}` })
+    assert.equal((await send(1)).status, 200)
+    assert.equal((await send(2)).status, 200)
+    assert.equal(code(await send(3)), 'too_many_requests')
+    for (let i = 0; i < 3; i++) assert.equal(code(await verify('000000', 'x')), 'code_expired')
+    assert.equal(code(await verify('000000', 'x')), 'too_many_requests')
+    now += 3_600_000
+    assert.equal((await send(3)).status, 200)
   })
 
   test('сессия: профиль, выход', async () => {
@@ -274,6 +336,82 @@ describe('покупка', () => {
   })
 })
 
+describe('замечания ревью', () => {
+  const join = (token: string, ev: Ev) => call('POST', `/events/${ev.id}/waitlist`, token, { ticketTypeId: ev.typeId })
+  const giveBack = (token: string, ticketId: number) => call('POST', `/tickets/${ticketId}/return`, token)
+  const typeFor = async (ev: Ev, token?: string, index = 0) =>
+    (await call('GET', `/events/${ev.id}`, token)).body.ticketTypes[index]
+
+  test('упёршиеся в лимит не встают в очередь и не блокируют её', async () => {
+    const ev = await newEvent({
+      ticketTypes: [{ name: 'A', price: 1000, quantity: 50 }, { name: 'B', price: 1000, quantity: 50 }],
+    })
+    const buyers = await sellOut(ev)
+    const stuck = await login()
+    const next = await login()
+    await join(stuck, ev)
+    await join(next, ev)
+    // Первый в очереди добрал лимит билетами другого типа.
+    assert.equal((await buy(stuck, { ...ev, typeId: ev.typeId + 1 }, 4)).status, 201)
+    assert.equal(code(await join(stuck, ev)), 'account_limit')
+    await giveBack(buyers[0]!.token, buyers[0]!.tickets[0]!.id)
+    assert.equal((await buy(next, ev)).status, 201)
+  })
+
+  test('излишек возвратов доступен всем, soldOut это отражает', async () => {
+    const ev = await newEvent()
+    const buyers = await sellOut(ev)
+    const waiting = await login()
+    await join(waiting, ev)
+    await giveBack(buyers[0]!.token, buyers[0]!.tickets[0]!.id)
+    assert.deepEqual([(await typeFor(ev)).available, (await typeFor(ev)).soldOut], [0, true])
+    await giveBack(buyers[0]!.token, buyers[0]!.tickets[1]!.id)
+    assert.deepEqual([(await typeFor(ev)).available, (await typeFor(ev)).soldOut], [1, false])
+    const outsider = await login()
+    assert.equal((await join(outsider, ev)).status, 400)
+    assert.equal(code(await buy(outsider, ev, 2)), 'not_enough_tickets')
+    assert.equal((await buy(outsider, ev)).status, 201)
+    assert.equal((await buy(waiting, ev)).status, 201)
+  })
+
+  test('повтор покупки с тем же ключом не создаёт второй заказ', async () => {
+    const ev = await newEvent()
+    const token = await login()
+    const send = async (key: string, quantity: number, who = token) => {
+      const response = await fetch(`${base}/events/${ev.id}/orders`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${who}`, 'content-type': 'application/json', 'idempotency-key': key },
+        body: JSON.stringify({ ticketTypeId: ev.typeId, quantity, paymentMethod: 'card' }),
+      })
+      return { status: response.status, body: (await response.json()) as any }
+    }
+    const [first, second] = await Promise.all([send('k1', 4), send('k1', 4)])
+    assert.deepEqual([first.status, second.status], [201, 201])
+    assert.equal(first.body.id, second.body.id)
+    assert.equal(second.body.tickets.length, 4)
+    assert.equal((await call('GET', '/me/tickets', token)).body.length, 4)
+    assert.equal(code(await send('k1', 1)), 'idempotency_conflict')
+    assert.notEqual((await send('k1', 4, await login())).body.id, first.body.id)
+  })
+
+  test('несуществующие даты отклоняются', async () => {
+    const token = await login()
+    for (const startsAt of ['2027-02-30T20:00:00+05:00', '2027-02-29T20:00:00+05:00', '2027-04-31T20:00:00+05:00',
+      '2027-13-01T20:00:00+05:00', '2027-01-10T24:00:00+05:00', '2027-01-10T20:60:00+05:00']) {
+      assert.equal((await call('POST', '/events', token, eventInput({ startsAt }))).status, 400, startsAt)
+    }
+    const leap = eventInput({ startsAt: '2028-02-29T20:00:00+05:00' })
+    assert.equal((await call('POST', '/events', token, leap)).status, 201)
+  })
+
+  test('DELETE листа ожидания чужого черновика — 404', async () => {
+    const ev = await newEvent({ status: 'draft' })
+    const path = `/events/${ev.id}/waitlist/${ev.typeId}`
+    assert.equal((await call('DELETE', path, await login())).status, 404)
+    assert.equal((await call('DELETE', path, ev.organizer)).status, 204)
+  })
+})
+
 describe('возврат и лист ожидания', () => {
   test('деньги только после покупки следующим по очереди', async () => {
     const ev = await newEvent()
@@ -343,5 +481,99 @@ describe('вход на событие', () => {
     const results = await Promise.all([check(ev.organizer, totp(secret, now)), check(ev.organizer, totp(secret, now))])
     assert.deepEqual(results.map((r) => r.status).sort(), [200, 409])
     assert.equal(code(await call('POST', `/tickets/${ticketId}/return`, token)), 'ticket_not_active')
+  })
+})
+
+describe('дополнительные границы', () => {
+  const join = (token: string, ev: Ev) => call('POST', `/events/${ev.id}/waitlist`, token, { ticketTypeId: ev.typeId })
+  const giveBack = (token: string, ticketId: number) => call('POST', `/tickets/${ticketId}/return`, token)
+  const secretOf = async (token: string, id: number) => (await call('GET', `/tickets/${id}/secret`, token)).body.secret as string
+
+  test('сессия живёт 30 дней', async () => {
+    const token = await login()
+    now += 30 * 24 * 3_600_000 - 1
+    assert.equal((await call('GET', '/me', token)).status, 200)
+    now += 1
+    assert.equal((await call('GET', '/me', token)).status, 401)
+  })
+
+  test('TOTP: допуск ровно один интервал, в обе стороны', async () => {
+    const ev = await newEvent()
+    const token = await login()
+    const tickets = (await buy(token, ev, 3)).body.tickets as { id: number }[]
+    const check = async (id: number, shift: number) =>
+      call('POST', `/events/${ev.id}/checkin`, ev.organizer, { ticketId: id, code: totp(await secretOf(token, id), now + shift) })
+    assert.equal(code(await check(tickets[0]!.id, -30_000)), 'wrong_code')
+    assert.equal(code(await check(tickets[0]!.id, 30_000)), 'wrong_code')
+    assert.equal((await check(tickets[0]!.id, -15_000)).status, 200)
+    assert.equal((await check(tickets[1]!.id, 15_000)).status, 200)
+  })
+
+  test('выход из очереди освобождает придержанный билет', async () => {
+    const ev = await newEvent()
+    const [seller] = await sellOut(ev)
+    const waiting = await login()
+    const outsider = await login()
+    await join(waiting, ev)
+    await giveBack(seller!.token, seller!.tickets[0]!.id)
+    assert.equal(code(await buy(outsider, ev)), 'not_enough_tickets')
+    assert.equal((await call('DELETE', `/events/${ev.id}/waitlist/${ev.typeId}`, waiting)).status, 204)
+    assert.equal((await buy(outsider, ev)).status, 201)
+  })
+
+  test('свой выставленный билет не выкупить; раньше выставленный продаётся первым', async () => {
+    const ev = await newEvent()
+    const [first, second] = await sellOut(ev)
+    await giveBack(second!.token, second!.tickets[0]!.id)
+    assert.equal(code(await buy(second!.token, ev)), 'not_enough_tickets')
+    now += 1000
+    await giveBack(first!.token, first!.tickets[0]!.id)
+    assert.equal((await buy(await login(), ev)).status, 201)
+    const status = async (b: typeof first) => (await call('GET', `/tickets/${b!.tickets[0]!.id}`, b!.token)).body.status
+    assert.deepEqual([await status(second), await status(first)], ['returned', 'listed_for_return'])
+  })
+
+  test('сначала свободные места, потом возвраты', async () => {
+    const ev = await newEvent()
+    const token = await login()
+    const id = (await buy(token, ev)).body.tickets[0].id
+    await giveBack(token, id)
+    await buy(await login(), ev, 4)
+    assert.equal((await call('GET', `/tickets/${id}`, token)).body.status, 'listed_for_return')
+  })
+
+  test('прошедший по выставленному билету не получает возврата и билет не продаётся', async () => {
+    const ev = await newEvent()
+    const [seller] = await sellOut(ev)
+    const id = seller!.tickets[0]!.id
+    await giveBack(seller!.token, id)
+    const c = totp(await secretOf(seller!.token, id), now)
+    assert.equal((await call('POST', `/events/${ev.id}/checkin`, ev.organizer, { ticketId: id, code: c })).status, 200)
+    assert.equal(code(await buy(await login(), ev)), 'not_enough_tickets')
+    assert.equal((await call('GET', `/tickets/${id}`, seller!.token)).body.refund, null)
+  })
+
+  test('профиль, ключ идемпотентности и фильтры отклоняют неверный ввод', async () => {
+    const ev = await newEvent()
+    const token = await login()
+    for (const body of [{ locale: 'en' }, { theme: 'blue' }, { city: '  ' }]) {
+      assert.equal((await call('PATCH', '/me', token, body)).status, 400, JSON.stringify(body))
+    }
+    const long = await fetch(`${base}/events/${ev.id}/orders`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', 'idempotency-key': 'k'.repeat(101) },
+      body: JSON.stringify({ ticketTypeId: ev.typeId, quantity: 1, paymentMethod: 'card' }),
+    })
+    assert.equal(long.status, 400)
+    assert.equal((await call('GET', '/events?category=opera')).status, 400)
+  })
+
+  test('нечисловые id (true, массив) отклоняются', async () => {
+    const ev = await newEvent()
+    const token = await login()
+    for (const ticketTypeId of [true, [ev.typeId]]) {
+      const r = await call('POST', `/events/${ev.id}/orders`, token, { ticketTypeId, quantity: 1, paymentMethod: 'card' })
+      assert.equal(r.status, 400, JSON.stringify(ticketTypeId))
+    }
   })
 })

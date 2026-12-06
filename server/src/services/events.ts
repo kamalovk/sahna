@@ -88,7 +88,7 @@ async function detail(repo: Repo, event: EventRecord, user: User | null) {
       perPersonLimit: type.perPersonLimit,
       refundAtFaceValue: type.refundAtFaceValue,
       available: free + resale.length,
-      soldOut: free === 0,
+      soldOut: free + resale.length === 0,
       onWaitlist: user ? (await repo.listWaitlist(type.id)).includes(user.id) : false,
       // Тираж виден только организатору.
       ...(user?.id === event.organizerUserId ? { quantity: type.quantity } : {}),

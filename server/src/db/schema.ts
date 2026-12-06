@@ -7,15 +7,16 @@ CREATE TABLE IF NOT EXISTS users (
   theme TEXT NOT NULL DEFAULT 'system',
   city TEXT NOT NULL DEFAULT 'Алматы'
 );
+-- Код привязан к запросу: новый запрос не затирает чужие коды и их попытки.
 CREATE TABLE IF NOT EXISTS sms_codes (
-  phone TEXT PRIMARY KEY,
+  request_id TEXT PRIMARY KEY,
+  phone TEXT NOT NULL,
   code_hash TEXT NOT NULL,
   expires_at INTEGER NOT NULL,
   attempts INTEGER NOT NULL,
-  sent_at INTEGER NOT NULL,
-  window_start INTEGER NOT NULL,
-  sent_count INTEGER NOT NULL
+  sent_at INTEGER NOT NULL
 );
+CREATE INDEX IF NOT EXISTS sms_codes_phone ON sms_codes(phone, sent_at);
 CREATE TABLE IF NOT EXISTS sessions (
   token_hash TEXT PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users(id),
@@ -61,7 +62,9 @@ CREATE TABLE IF NOT EXISTS orders (
   commission_bps INTEGER NOT NULL,
   payment_method TEXT NOT NULL,
   status TEXT NOT NULL,
-  created_at INTEGER NOT NULL
+  created_at INTEGER NOT NULL,
+  idempotency_key TEXT,
+  UNIQUE (user_id, idempotency_key)
 );
 CREATE TABLE IF NOT EXISTS order_lines (
   order_id INTEGER NOT NULL REFERENCES orders(id),

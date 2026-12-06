@@ -3,6 +3,7 @@ import { DEFAULT_COMMISSION_BPS } from './commission.ts'
 import { DATE_FILTERS } from './dates.ts'
 import type { Store } from './db/store.ts'
 import { ApiError, notFound } from './errors.ts'
+import { rateLimit } from './rateLimit.ts'
 import * as auth from './services/auth.ts'
 import * as events from './services/events.ts'
 import * as tickets from './services/tickets.ts'
@@ -15,11 +16,23 @@ export interface AppOptions {
   now?: () => number
   /** Комиссия Sahna в сотых долях процента. */
   commissionBps?: number
+  /** Запросов с одного IP в час. */
+  ipLimits?: { requestCode: number; verify: number }
+  /** Число доверенных обратных прокси перед сервером (для настоящего IP клиента). */
+  trustProxy?: number
 }
 
-export function createApp({ store, sendCode, now = Date.now, commissionBps = DEFAULT_COMMISSION_BPS }: AppOptions) {
+export function createApp({
+  store,
+  sendCode,
+  now = Date.now,
+  commissionBps = DEFAULT_COMMISSION_BPS,
+  ipLimits = { requestCode: 20, verify: 60 },
+  trustProxy = 0,
+}: AppOptions) {
   const app = express()
   app.disable('x-powered-by')
+  app.set('trust proxy', trustProxy)
   app.use(express.json())
   app.use((_req, res, next) => {
     res.set('Cache-Control', 'no-store')
@@ -46,13 +59,16 @@ export function createApp({ store, sendCode, now = Date.now, commissionBps = DEF
     res.json({ commissionPercent: commissionBps / 100 })
   })
 
-  api.post('/auth/request-code', async (req, res) => {
+  const hour = 3_600_000
+  api.post('/auth/request-code', rateLimit(ipLimits.requestCode, hour, now), async (req, res) => {
     const phone = auth.normalizePhone(v.object(req.body).phone)
     res.json(await auth.requestCode(store, sendCode, phone, now()))
   })
-  api.post('/auth/verify', async (req, res) => {
+  api.post('/auth/verify', rateLimit(ipLimits.verify, hour, now), async (req, res) => {
     const body = v.object(req.body)
-    res.json(await auth.verifyCode(store, auth.normalizePhone(body.phone), v.string(body.code, 'code', 6), now()))
+    const phone = auth.normalizePhone(body.phone)
+    const requestId = v.string(body.requestId, 'requestId', 64)
+    res.json(await auth.verifyCode(store, phone, requestId, v.string(body.code, 'code', 6), now()))
   })
   api.post('/auth/logout', async (req, res) => {
     await requireUser(req)
@@ -110,7 +126,9 @@ export function createApp({ store, sendCode, now = Date.now, commissionBps = DEF
       quantity: v.integer(body.quantity, 'quantity', 1, tickets.MAX_PER_ORDER),
       paymentMethod: v.oneOf(body.paymentMethod, 'paymentMethod', PAYMENT_METHODS),
     }
-    res.status(201).json(await tickets.buyTickets(store, user, v.id(req.params.id), order, commissionBps, now()))
+    const key = v.optional(req.get('idempotency-key'), (x) => v.string(x, 'Idempotency-Key', 100))
+    const eventId = v.id(req.params.id)
+    res.status(201).json(await tickets.buyTickets(store, user, eventId, { ...order, idempotencyKey: key }, commissionBps, now()))
   })
   api.post('/events/:id/waitlist', async (req, res) => {
     const user = await requireUser(req)

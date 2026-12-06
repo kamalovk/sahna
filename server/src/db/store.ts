@@ -4,13 +4,12 @@ import type { Category, EventFields, EventRecord, EventStatus, PaymentMethod, Ti
 import { SCHEMA } from './schema.ts'
 
 export interface SmsCode {
+  requestId: string
   phone: string
   codeHash: string
   expiresAt: number
   attempts: number
   sentAt: number
-  windowStart: number
-  sentCount: number
 }
 
 const EVENT_COLUMNS = `e.id, e.organizer_id AS "organizerUserId", e.title, e.type, e.category, e.genre, e.poster,
@@ -39,17 +38,25 @@ function createRepo(db: DatabaseSync) {
 
   return {
     // Вход и пользователи
-    async getSmsCode(phone: string) {
-      return get<SmsCode>(`SELECT phone, code_hash AS "codeHash", expires_at AS "expiresAt", attempts,
-        sent_at AS "sentAt", window_start AS "windowStart", sent_count AS "sentCount" FROM sms_codes WHERE phone = ?`, phone)
+    async getSmsCode(requestId: string) {
+      return get<SmsCode>(`SELECT request_id AS "requestId", phone, code_hash AS "codeHash",
+        expires_at AS "expiresAt", attempts, sent_at AS "sentAt" FROM sms_codes WHERE request_id = ?`, requestId)
     },
-    async saveSmsCode(c: SmsCode) {
-      run(`INSERT INTO sms_codes (phone, code_hash, expires_at, attempts, sent_at, window_start, sent_count)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT (phone) DO UPDATE SET code_hash = excluded.code_hash, expires_at = excluded.expires_at,
-        attempts = excluded.attempts, sent_at = excluded.sent_at, window_start = excluded.window_start,
-        sent_count = excluded.sent_count`,
-        c.phone, c.codeHash, c.expiresAt, c.attempts, c.sentAt, c.windowStart, c.sentCount)
+    /** Времена отправок на номер после since, новые первыми. Более старые коды удаляются. */
+    async recentSmsSends(phone: string, since: number) {
+      run('DELETE FROM sms_codes WHERE sent_at <= ?', since)
+      return all<{ sentAt: number }>('SELECT sent_at AS "sentAt" FROM sms_codes WHERE phone = ? ORDER BY sent_at DESC', phone)
+        .map((row) => row.sentAt)
+    },
+    async addSmsCode(c: SmsCode) {
+      run(`INSERT INTO sms_codes (request_id, phone, code_hash, expires_at, attempts, sent_at) VALUES (?, ?, ?, ?, ?, ?)`,
+        c.requestId, c.phone, c.codeHash, c.expiresAt, c.attempts, c.sentAt)
+    },
+    async updateSmsCode(c: SmsCode) {
+      run('UPDATE sms_codes SET expires_at = ?, attempts = ? WHERE request_id = ?', c.expiresAt, c.attempts, c.requestId)
+    },
+    async deleteSmsCode(requestId: string) {
+      run('DELETE FROM sms_codes WHERE request_id = ?', requestId)
     },
     async findOrCreateUser(phone: string) {
       run('INSERT INTO users (phone) VALUES (?) ON CONFLICT (phone) DO NOTHING', phone)
@@ -146,10 +153,21 @@ function createRepo(db: DatabaseSync) {
       commissionBps: number
       method: PaymentMethod
       now: number
+      idempotencyKey: string | null
     }) {
-      return insert(`INSERT INTO orders (user_id, event_id, total, commission, commission_bps, payment_method, status, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, 'paid', ?)`,
-        order.userId, order.eventId, order.total, order.commission, order.commissionBps, order.method, order.now)
+      return insert(`INSERT INTO orders (user_id, event_id, total, commission, commission_bps, payment_method, status,
+        created_at, idempotency_key) VALUES (?, ?, ?, ?, ?, ?, 'paid', ?, ?)`,
+        order.userId, order.eventId, order.total, order.commission, order.commissionBps, order.method, order.now,
+        order.idempotencyKey)
+    },
+    async findOrderByKey(userId: number, key: string) {
+      return get<{ id: number; eventId: number; total: number; paymentMethod: PaymentMethod; ticketTypeId: number; quantity: number }>(
+        `SELECT o.id, o.event_id AS "eventId", o.total, o.payment_method AS "paymentMethod",
+        l.ticket_type_id AS "ticketTypeId", l.quantity
+        FROM orders o JOIN order_lines l ON l.order_id = o.id WHERE o.user_id = ? AND o.idempotency_key = ?`, userId, key)
+    },
+    async listTicketsByOrder(orderId: number) {
+      return all<Ticket>(`${TICKET_SELECT} WHERE t.order_id = ? ORDER BY t.id`, orderId).map(bool)
     },
     async eventFinance(eventId: number) {
       return get<{ sales: number; refunds: number; commission: number }>(`SELECT

@@ -17,7 +17,9 @@ const host = process.env.HOST ?? '127.0.0.1'
 
 const commissionBps = parseCommissionPercent(process.env.SAHNA_COMMISSION_PERCENT)
 
-createApp({ store: openDefaultStore(), sendCode, commissionBps }).listen(port, host, (error) => {
+const trustProxy = Number(process.env.SAHNA_TRUST_PROXY ?? 0)
+
+createApp({ store: openDefaultStore(), sendCode, commissionBps, trustProxy }).listen(port, host, (error) => {
   if (error) throw error
   console.log(`Sahna API: http://${host}:${port}/api`)
 })

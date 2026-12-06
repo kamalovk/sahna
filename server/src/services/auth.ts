@@ -22,42 +22,45 @@ export function normalizePhone(value: unknown): string {
 
 export async function requestCode(store: Store, sendCode: SendCode, phone: string, now: number) {
   const code = String(randomInt(0, 1_000_000)).padStart(6, '0')
+  const requestId = randomBytes(24).toString('base64url')
   await store.tx(async (repo) => {
-    const previous = await repo.getSmsCode(phone)
-    if (previous && now - previous.sentAt < RESEND_PAUSE_MS) {
-      const wait = Math.ceil((previous.sentAt + RESEND_PAUSE_MS - now) / 1000)
+    const sends = await repo.recentSmsSends(phone, now - HOUR_MS)
+    const last = sends[0]
+    if (last !== undefined && now - last < RESEND_PAUSE_MS) {
+      const wait = Math.ceil((last + RESEND_PAUSE_MS - now) / 1000)
       throw new ApiError(429, 'resend_too_soon', `Повторная отправка через ${wait} с`)
     }
-    const sameWindow = previous !== undefined && now - previous.windowStart < HOUR_MS
-    if (sameWindow && previous.sentCount >= CODES_PER_HOUR) {
+    if (sends.length >= CODES_PER_HOUR) {
       throw new ApiError(429, 'too_many_codes', 'Слишком много кодов, попробуйте позже')
     }
-    await repo.saveSmsCode({
-      phone,
-      codeHash: sha256(code),
-      expiresAt: now + CODE_TTL_MS,
-      attempts: 0,
-      sentAt: now,
-      windowStart: sameWindow ? previous.windowStart : now,
-      sentCount: sameWindow ? previous.sentCount + 1 : 1,
+    await repo.addSmsCode({
+      requestId, phone, codeHash: sha256(code), expiresAt: now + CODE_TTL_MS, attempts: 0, sentAt: now,
     })
-    // Внутри транзакции: если отправка не удалась, пауза не начинается.
-    await sendCode(phone, code)
   })
-  return { resendAfterSeconds: RESEND_PAUSE_MS / 1000, expiresInSeconds: CODE_TTL_MS / 1000 }
+  // Отправка после commit, чтобы медленный провайдер не держал транзакцию.
+  try {
+    await sendCode(phone, code)
+  } catch (error) {
+    // Не отправили — пауза и часовой счётчик не расходуются.
+    await store.tx((repo) => repo.deleteSmsCode(requestId))
+    throw error
+  }
+  return { requestId, resendAfterSeconds: RESEND_PAUSE_MS / 1000, expiresInSeconds: CODE_TTL_MS / 1000 }
 }
 
-export async function verifyCode(store: Store, phone: string, code: string, now: number) {
+export async function verifyCode(store: Store, phone: string, requestId: string, code: string, now: number) {
   // Неудачная попытка должна сохраниться, поэтому ошибка бросается после транзакции.
   const result = await store.tx(async (repo) => {
-    const sent = await repo.getSmsCode(phone)
-    if (!sent || sent.expiresAt <= now) return new ApiError(401, 'code_expired', 'Код недействителен, запросите новый')
+    const sent = await repo.getSmsCode(requestId)
+    if (!sent || sent.phone !== phone || sent.expiresAt <= now) {
+      return new ApiError(401, 'code_expired', 'Код недействителен, запросите новый')
+    }
     if (sent.attempts >= CODE_ATTEMPTS) return new ApiError(429, 'too_many_attempts', 'Попытки кончились, запросите новый код')
     if (sha256(code) !== sent.codeHash) {
-      await repo.saveSmsCode({ ...sent, attempts: sent.attempts + 1 })
+      await repo.updateSmsCode({ ...sent, attempts: sent.attempts + 1 })
       return new ApiError(401, 'wrong_code', 'Неверный код')
     }
-    await repo.saveSmsCode({ ...sent, expiresAt: 0 })
+    await repo.updateSmsCode({ ...sent, expiresAt: 0 })
     const user = await repo.findOrCreateUser(phone)
     const token = randomBytes(32).toString('base64url')
     await repo.createSession(sha256(token), user.id, now + SESSION_TTL_MS)

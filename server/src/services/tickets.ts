@@ -7,17 +7,25 @@ import { eventView, iso, ownEvent } from './events.ts'
 
 export const MAX_PER_ORDER = 4
 
+async function atLimit(repo: Repo, type: TicketType, userId: number, extra = 1) {
+  return type.perPersonLimit !== null && (await repo.countHeld(userId, type.eventId)) + extra > type.perPersonLimit
+}
+
 /**
  * Что пользователь может купить сейчас: свободные места и возвращаемые билеты.
- * Если есть лист ожидания, возвращаемые билеты достаются по очереди: стоящий на месте p (с нуля)
- * может взять столько, сколько останется после p человек перед ним.
+ * За каждым ждущим впереди держится по одному возвращаемому билету, остальные доступны.
+ * Для не стоящих в очереди «впереди» все ждущие. Кто уже упёрся в лимит, очередь не держит.
  */
 export async function availability(repo: Repo, type: TicketType, userId: number) {
   const free = Math.max(0, type.quantity - (await repo.countIssued(type.id)))
   const listed = await repo.listForResale(type.id, userId)
-  const queue = await repo.listWaitlist(type.id)
-  const position = queue.indexOf(userId)
-  const ahead = queue.length === 0 ? 0 : position === -1 ? listed.length : position
+  let ahead = 0
+  for (const waiting of await repo.listWaitlist(type.id)) {
+    if (waiting === userId) break
+    if (await atLimit(repo, type, waiting)) continue
+    // Свой выставленный билет купить нельзя: без чужих ждущий никого не задерживает.
+    if ((await repo.listForResale(type.id, waiting)).length) ahead++
+  }
   return { free, resale: listed.slice(0, Math.max(0, listed.length - ahead)) }
 }
 
@@ -60,16 +68,27 @@ export function buyTickets(
   store: Store,
   user: User,
   eventId: number,
-  order: { ticketTypeId: number; quantity: number; paymentMethod: PaymentMethod },
+  order: { ticketTypeId: number; quantity: number; paymentMethod: PaymentMethod; idempotencyKey: string | null },
   commissionBps: number,
   now: number,
 ) {
   return store.tx(async (repo) => {
+    const { quantity, paymentMethod, idempotencyKey } = order
+    // Повтор запроса с тем же ключом возвращает прежний заказ, даже если билеты уже кончились.
+    const previous = idempotencyKey ? await repo.findOrderByKey(user.id, idempotencyKey) : undefined
+    if (previous) {
+      const same = previous.eventId === eventId && previous.ticketTypeId === order.ticketTypeId &&
+        previous.quantity === quantity && previous.paymentMethod === paymentMethod
+      if (!same) throw conflict('idempotency_conflict', 'Ключ уже использован для другой покупки')
+      const tickets = []
+      for (const ticket of await repo.listTicketsByOrder(previous.id)) tickets.push(await ticketView(repo, ticket, now))
+      return { id: previous.id, total: previous.total, paymentMethod, status: 'paid', tickets }
+    }
+
     await openEvent(repo, eventId, now)
     const type = await typeOfEvent(repo, eventId, order.ticketTypeId)
-    const { quantity, paymentMethod } = order
 
-    if (type.perPersonLimit !== null && (await repo.countHeld(user.id, eventId)) + quantity > type.perPersonLimit) {
+    if (await atLimit(repo, type, user.id, quantity)) {
       throw conflict('account_limit', `Не больше ${type.perPersonLimit} билетов на один аккаунт`)
     }
     const { free, resale } = await availability(repo, type, user.id)
@@ -80,7 +99,7 @@ export function buyTickets(
     // Комиссия берётся один раз с места: за перепроданный билет она уже учтена в первом заказе.
     const commission = commissionOf(type.price * Math.min(quantity, free), commissionBps)
     const orderId = await repo.createOrder({
-      userId: user.id, eventId, total, commission, commissionBps, method: paymentMethod, now,
+      userId: user.id, eventId, total, commission, commissionBps, method: paymentMethod, now, idempotencyKey,
     })
     await repo.addOrderLine(orderId, type.id, quantity, type.price)
 
@@ -149,7 +168,13 @@ export function joinWaitlist(store: Store, user: User, eventId: number, ticketTy
   return store.tx(async (repo) => {
     await openEvent(repo, eventId, now)
     const type = await typeOfEvent(repo, eventId, ticketTypeId)
-    if (type.quantity > (await repo.countIssued(type.id))) throw badRequest('Билеты ещё в продаже')
+    if (await atLimit(repo, type, user.id)) {
+      throw conflict('account_limit', `Не больше ${type.perPersonLimit} билетов на один аккаунт`)
+    }
+    if (!(await repo.listWaitlist(type.id)).includes(user.id)) {
+      const { free, resale } = await availability(repo, type, user.id)
+      if (free + resale.length > 0) throw badRequest('Билеты ещё в продаже')
+    }
     await repo.joinWaitlist(eventId, type.id, user.id, now)
     return { ticketTypeId: type.id, position: (await repo.listWaitlist(type.id)).indexOf(user.id) + 1 }
   })
@@ -157,6 +182,8 @@ export function joinWaitlist(store: Store, user: User, eventId: number, ticketTy
 
 export function leaveWaitlist(store: Store, user: User, eventId: number, ticketTypeId: number) {
   return store.tx(async (repo) => {
+    const event = await repo.getEvent(eventId)
+    if (!event || (event.status === 'draft' && event.organizerUserId !== user.id)) throw notFound()
     await typeOfEvent(repo, eventId, ticketTypeId)
     await repo.leaveWaitlist(ticketTypeId, user.id)
   })
